@@ -1,0 +1,37 @@
+local userInputService = game:GetService("UserInputService")
+local windows = script.Parent.Parent.Parent.Windows
+
+local tileEditor = require(windows.TileEditor)
+local last = os.clock()
+
+local speed = 1000
+local keyCode = Enum.KeyCode
+local controls = {
+	W = Vector2.new(0, 1),
+	A = Vector2.new(1, 0),
+	S = Vector2.new(0, -1),
+	D = Vector2.new(-1, 0),
+}
+
+return function(scene, deltaTime)
+	local now = os.clock()
+	local tileEnabled = tileEditor.placeModeEnabled
+
+	if tileEnabled and now - last < 0.1 then
+		return
+	end
+
+	local instance = scene.Instance and scene.Instance.GameFrame
+	local size = Vector2.new(tileEditor.size, tileEditor.size)
+	last = now
+
+	for key, value in pairs(controls) do
+		local isPressed = userInputService:IsKeyDown(keyCode[key])
+		if not isPressed then
+			continue
+		end
+
+		value *= tileEnabled and size or deltaTime * speed
+		instance.Position += UDim2.fromOffset(value.X, value.Y)
+	end
+end

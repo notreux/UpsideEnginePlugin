@@ -1,0 +1,17 @@
+return {
+	Camera = "rbxassetid://13022078753",
+	Character = "rbxassetid://13022076658",
+	Clone = "rbxassetid://13022077446",
+	Delete = "rbxassetid://13022078351",
+	Environment = "rbxassetid://13022077580",
+	Light = "rbxassetid://13022077812",
+	LightingEnvironment = "rbxassetid://13022078601",
+	MoveTo = "rbxassetid://13022078093",
+	Particle = "rbxassetid://13022076161",
+	ParticleEnvironment = "rbxassetid://13022076890",
+	PhysicalObject = "rbxassetid://13022078351",
+	Scene = "rbxassetid://13022630960",
+	Sound = "rbxassetid://13022076429",
+	SoundEnvironment = "rbxassetid://13022077088",
+	Sprite = "rbxassetid://13022077276",
+}

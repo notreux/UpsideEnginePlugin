@@ -1,0 +1,14 @@
+{
+	"name": "UpsideEnginePlugin",
+	"tree": {
+		"$className": "DataModel",
+		"ServerScriptService": {
+			"$className": "ServerScriptService",
+			"$ignoreUnknownInstances": true,
+			"upsideEnginePlugin": {
+				"$className": "Folder",
+				"$path": "src"
+			}
+		}
+	}
+}

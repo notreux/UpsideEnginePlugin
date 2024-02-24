@@ -1,0 +1,3 @@
+[submodule "src/DevPackages/UpsideEngine"]
+	path = src/DevPackages/UpsideEngine
+	url = https://github.com/TheHackerPuppy/UpsideEngine.git

@@ -31,9 +31,10 @@ function spriteEditor:create()
 			continue
 		end
 
-		spriteSheets[name] = roact.createElement(spriteSheetPlayer, {
-			Object = object,
+		local id = object.Id .. name
+		spriteSheets[id] = roact.createElement(spriteSheetPlayer, {
 			Name = name,
+			Object = object,
 			Update = self.update,
 			Url = data.Url,
 			XAxe = data.Frames.X + 1,
@@ -73,7 +74,7 @@ function spriteEditor:create()
 							CellSize = UDim2.new(0, 215, 0, 140),
 							CellPadding = UDim2.new(0, 5, 0, 5),
 						},
-					}, spriteSheets),
+					}, roact.createFragment(spriteSheets)),
 				})
 				else roact.createElement(studioComponents.Label, {
 					Text = "Please select an sprite or character",

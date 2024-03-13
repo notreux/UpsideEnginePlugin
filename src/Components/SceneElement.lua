@@ -96,6 +96,10 @@ function sceneElement:init()
 	end)
 
 	function self.rename(text)
+		if object.ClassName == "Camera" then
+			return
+		end
+
 		object:SetName(text)
 	end
 
@@ -129,12 +133,12 @@ function sceneElement:init()
 		elseif result == "Delete" then
 			object:Destroy()
 		elseif result == "Scene" then
-			for _, cEnv in pairs(space.CurrentScene.Objects) do
+			for _, cEnv in space.CurrentScene.Objects do
 				if not isEnvironment(cEnv) then
 					continue
 				end
 
-				for id, element in pairs(cEnv.Content) do
+				for id, element in cEnv.Content do
 					if element ~= object then
 						return
 					end

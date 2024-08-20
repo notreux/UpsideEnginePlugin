@@ -14,4 +14,8 @@ return {
 	Sound = "rbxassetid://13022076429",
 	SoundEnvironment = "rbxassetid://13022077088",
 	Sprite = "rbxassetid://13022077276",
+	StaticObject = "rbxassetid://18710911174",
+	Parallax = "rbxassetid://18708054251",
+	Fluid = "rbxassetid://18708054509",
+	Shader = "rbxassetid://18708053646",
 }

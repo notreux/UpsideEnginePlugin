@@ -66,6 +66,7 @@ for _, scene in space.Scenes do
 
 	sceneParent.Name = scene.Name
 	sceneParent.Parent = sceneStorage
+	sceneParent.Lighting.Visible = false
 end
 
 local function onNewScene()

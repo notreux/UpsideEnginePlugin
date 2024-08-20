@@ -5,26 +5,11 @@ local classes = uePlugin.Classes
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
 local window = require(classes.Window)
+local mouseTracker = require(uePlugin.Runtime.MouseTracker)
 local getObjectByInstance = require(uePlugin.Util.getObjectByInstance)
 
 local collisionEditor = window.new("Collision Editor")
 local selection = game:GetService("Selection")
-
-local function inputChange(_, input)
-	if
-		not (
-			input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.MouseButton2
-		)
-	then
-		return
-	end
-
-	local mouseAction = input.UserInputType.Name .. "Down"
-	local active = input.UserInputState == Enum.UserInputState.Begin
-
-	collisionEditor[mouseAction] = active
-end
 
 local function createPoint(position, disabled)
 	return roact.createElement("TextButton", {
@@ -97,8 +82,8 @@ function collisionEditor:create()
 						Position = UDim2.fromOffset(0, 0),
 						Size = UDim2.fromOffset(500, 500),
 						ZIndex = 2,
-						[roact.Event.InputBegan] = inputChange,
-						[roact.Event.InputEnded] = inputChange,
+						[roact.Event.InputBegan] = mouseTracker.listenChanges,
+						[roact.Event.InputEnded] = mouseTracker.listenChanges,
 					}),
 					roact.createElement("ImageLabel", {
 						Image = object.Instance.Image,
@@ -120,7 +105,7 @@ function collisionEditor:create()
 						}, {
 							roact.createElement(studioComponents.Label, {
 								Text = ("X-coordinate: %spx"):format(
-									tostring(math.round(collisionEditor.position.X * 225))
+									tostring(math.round(collisionEditor.position.X * 200))
 								),
 								Position = UDim2.fromOffset(250, 0),
 								Size = UDim2.fromOffset(100, 25),
@@ -129,7 +114,7 @@ function collisionEditor:create()
 							}),
 							roact.createElement(studioComponents.Label, {
 								Text = ("Y-coordinate: %spx"):format(
-									tostring(math.round(collisionEditor.position.Y * 250))
+									tostring(math.round(collisionEditor.position.Y * 200))
 								),
 								Position = UDim2.fromOffset(250, 25),
 								Size = UDim2.fromOffset(100, 25),
@@ -164,5 +149,5 @@ function collisionEditor:create()
 end
 
 selection.SelectionChanged:Connect(collisionEditor.update)
-collisionEditor.position = Vector2.zero
+collisionEditor.position = Vector3.zero
 return collisionEditor

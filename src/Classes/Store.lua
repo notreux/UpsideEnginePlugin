@@ -34,7 +34,7 @@ function store:onChange(property)
 		events[property] = Instance.new("BindableEvent")
 	end
 
-	return events[property]
+	return events[property].Event
 end
 
 return store

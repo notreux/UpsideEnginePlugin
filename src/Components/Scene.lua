@@ -13,8 +13,8 @@ local space = require(appData.Space)
 local explorer = require(windows.Explorer)
 local tileEditor = require(windows.TileEditor)
 local SpriteEditor = require(windows.SpriteEditor)
+local upsideObject = require(uePlugin.Classes.UpsideObject)
 
-local upsideEngine = require(packages.UpsideEngine)
 local scene = roact.PureComponent:extend("Scene")
 local sceneStorage = game.ServerStorage:FindFirstChild("Scenes")
 
@@ -38,8 +38,9 @@ function scene:init()
 	if data then
 		upsideScene = data
 	else
-		upsideScene = upsideEngine.new("Scene")
+		upsideScene = upsideObject.new("Scene")
 		upsideScene:SetName("unnamed-" .. upsideScene.Id:sub(1, 4))
+		upsideScene.Instance.Lighting.Visible = false
 		space.Scenes[upsideScene.Id] = upsideScene
 	end
 

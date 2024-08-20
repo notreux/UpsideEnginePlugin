@@ -12,6 +12,11 @@ local scripts = {
 }
 
 for _, scr in ipairs(scripts) do
-	local f = wrap(require(scr))
+	local source = require(scr)
+	if typeof(source) ~= "function" then
+		return
+	end
+	
+	local f = wrap(source)
 	f(plugin)
 end

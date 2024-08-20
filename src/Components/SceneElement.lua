@@ -4,7 +4,6 @@ local appData = uePlugin.AppData
 
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
-local upsideEngine = require(packages.UpsideEngine)
 
 local icons = require(appData.Icons)
 local space = require(appData.Space)
@@ -113,23 +112,39 @@ function sceneElement:init()
 	end
 
 	function self.onRightClick()
-		local section = specialSections[object.ClassName]
-		if section then
+		for className, section in specialSections do
+			if not object:IsA(className) then
+				continue
+			end
+
 			section:load(menus.ElementOptions)
 		end
 
 		local result = menus.ElementOptions:ShowAsync()
 		if not result then
 			return update()
-		elseif section and section:has(result and result.Text) then
+		end
+
+		for className, section in specialSections do
+			if not section:has(result and result.Text) then
+				continue
+			end
+
 			return update(section:execute(object, result.Text))
 		end
 
-		local env = upsideEngine.Workspace[result.Text]
 		result = result.Text
 
+		local objects = space.CurrentScene.Objects
+		local env = objects:FindByName(result)
+		local canBeMoved = env
+			and not isEnvironment(object)
+			and not env:HasOne(object.Id)
+			and objects.Content[object.Id]
+
 		if result == "Clone" then
-			object:Clone(space.CurrentScene)
+			local clon = object:Clone()
+			clon:SetScene(space.CurrentScene)
 		elseif result == "Delete" then
 			object:Destroy()
 		elseif result == "Scene" then
@@ -140,14 +155,14 @@ function sceneElement:init()
 
 				for id, element in cEnv.Content do
 					if element ~= object then
-						return
+						continue
 					end
 
 					cEnv:RemoveOne(id)
-					update()
+					break
 				end
 			end
-		elseif env and not isEnvironment(object) and not env:HasOne(object.Id) then
+		elseif canBeMoved then
 			env:AddOne(object, object.Id)
 		end
 

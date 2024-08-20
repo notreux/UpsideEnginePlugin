@@ -45,12 +45,18 @@ end
 
 function window.new(title)
 	local update = Instance.new("BindableEvent")
+	local store = store.new()
+
+	local function onClosed()
+		store:set("enabled", false)
+	end
 
 	return setmetatable({
 		title = title,
-		enabled = false,
+		windowSize = Vector2.new(300, 300),
 		onUpdate = update.Event,
-		store = store.new(),
+		store = store,
+		onClosed = onClosed,
 		update = function(message)
 			space.Message = message
 			update:Fire()
@@ -58,14 +64,15 @@ function window.new(title)
 	}, window)
 end
 
-function window:render(enabled)
+function window:render()
 	local elements = self:create()
-	self.enabled = enabled == nil and not self.enabled or enabled
 
 	return roact.createElement(widget, {
 		Title = self.title,
-		Enabled = self.enabled,
 		Store = self.store,
+		FloatingWindowSize = self.windowSize,
+		MinimumWindowSize = self.windowSize,
+		OnClosed = self.onClosed,
 	}, {
 		roact.createFragment(createToolbar(elements.toolbar)),
 		roact.createFragment(elements.content),

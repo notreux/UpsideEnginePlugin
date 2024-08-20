@@ -1,3 +1,4 @@
+local pluginGuiService = game:GetService("PluginGuiService")
 local Packages = script.Parent.Parent
 local Roact = require(Packages.Roact)
 
@@ -17,11 +18,12 @@ Widget.defaultProps = {
 
 function Widget:init()
 	local initProps = self.props
-
 	local id = initProps.Id
+
+	local store = initProps.Store
 	local info = DockWidgetPluginGuiInfo.new(
 		initProps.InitialDockState,
-		true, -- InitialEnabled (TODO)
+		false, -- InitialEnabled (TODO)
 		false, -- InitialEnabledShouldOverrideRestore (TODO)
 		initProps.FloatingWindowSize.x,
 		initProps.FloatingWindowSize.y,
@@ -29,13 +31,25 @@ function Widget:init()
 		initProps.MinimumWindowSize.y
 	)
 
-	local widget = plugin:CreateDockWidgetPluginGui(id, info)
+	local widget: DockWidgetPluginGui = pluginGuiService:FindFirstChild(id) :: any
+	local stored: DockWidgetPluginGui = store:get("widget")
+
+	if not widget and stored then
+		stored:Destroy()
+	end
+
+	if not widget then
+		widget = plugin:CreateDockWidgetPluginGui(id, info)
+	end
+
 	widget.Name = initProps.Title
 	widget.Title = initProps.Title
 	widget.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	widget:ClearAllChildren()
+	widget:BindToClose(initProps.OnClosed)
 
 	self.widget = widget
-	initProps.Store:setData({
+	store:setData({
 		widget = widget,
 	})
 end
@@ -53,6 +67,7 @@ function Widget:didUpdate(prevProps)
 end
 
 function Widget:render()
+	self.widget.Enabled = self.props.Store:get("enabled")
 	return Roact.createElement(Roact.Portal, {
 		target = self.widget,
 	}, {

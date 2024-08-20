@@ -21,7 +21,7 @@ return function(scene, deltaTime)
 		return
 	end
 
-	local instance = scene.Instance and scene.Instance.GameFrame
+	local instance = scene.Instance and scene.Instance:FindFirstChild("GameFrame")
 	local size = Vector2.new(tileEditor.size, tileEditor.size)
 	last = now
 

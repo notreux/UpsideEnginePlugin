@@ -6,7 +6,6 @@ local classes = uePlugin.Classes
 
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
-local upsideEngine = require(packages.UpsideEngine)
 
 local sceneElement = require(components.SceneElement)
 local window = require(classes.Window)
@@ -16,6 +15,7 @@ local space = require(appData.Space)
 local icons = require(appData.Icons)
 
 local menus = require(uePlugin.Menus)
+local upsideObject = require(uePlugin.Classes.UpsideObject)
 local getOffset = require(uePlugin.Util.getOffset)
 
 local explorer = window.new("Explorer")
@@ -36,7 +36,7 @@ local function onNewObject()
 	end
 
 	local scene = space.CurrentScene
-	local object = upsideEngine.new(result.Text)
+	local object = upsideObject.new(result.Text)
 
 	local instance = object.Instance
 	if instance.ClassName == "ImageLabel" then
@@ -74,7 +74,7 @@ function explorer:create()
 
 	if menus.MoveTo then
 		menus.MoveTo:Clear()
-		menus.MoveTo:AddNewAction(tostring(math.random()), "Scene", icons.Scene)
+		menus.MoveTo:AddNewAction(math.random(), "Scene", icons.Scene)
 	end
 
 	for _, env in sceneObjects do
@@ -82,7 +82,7 @@ function explorer:create()
 			continue
 		end
 
-		menus.MoveTo:AddNewAction(tostring(math.random()), env.Name, icons[env.ClassName])
+		menus.MoveTo:AddNewAction(math.random(), env.Name, icons[env.ClassName])
 		for _, object in pairs(env.Content) do
 			blacklist[object.Id] = true
 		end
@@ -102,14 +102,16 @@ function explorer:create()
 
 	for _, section in ipairs(sections) do
 		local object = space.CurrentScene[section]
-		if object then
-			services[object.Id] = roact.createElement(sceneElement, {
-				name = object.ClassName,
-				update = explorer.update,
-				object = object,
-				distance = 0,
-			})
+		if not object then
+			continue
 		end
+
+		services[object.Id] = roact.createElement(sceneElement, {
+			name = object.ClassName,
+			update = explorer.update,
+			object = object,
+			distance = 0,
+		})
 	end
 
 	return {

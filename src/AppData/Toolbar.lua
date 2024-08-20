@@ -3,7 +3,7 @@ return {
 		description = "Open the collision mask editor",
 		icon = "rbxassetid://14650150515",
 	},
-	Explorer = {
+	["Explorer"] = {
 		description = "Open the scene explorer",
 		icon = "rbxassetid://14595718288",
 	},

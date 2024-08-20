@@ -9,7 +9,9 @@ particle.options = {
 function particle.actions.SetSubject(object)
 	selection.SelectionChanged:Once(function()
 		local selected = getObjectByInstance(selection:Get()[1])
-		if not selected or not (selected:IsA("PhysicalObject") or selected.Instance) or selected == object then
+		local skip = not selected or not (selected:IsA("StaticObject") or selected.Instance) or selected == object
+
+		if skip then
 			return
 		end
 

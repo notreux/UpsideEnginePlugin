@@ -1,6 +1,6 @@
-local windows = script.Parent.Parent.Parent.Windows
-local packages = script.Parent.Parent.Parent.DevPackages
-local util = script.Parent.Parent.Parent.Util
+local upsideEnginePlugin = script.Parent.Parent.Parent
+local windows = upsideEnginePlugin.Windows
+local util = upsideEnginePlugin.Util
 
 local uis = game:GetService("UserInputService")
 local coreGui = game:GetService("CoreGui")
@@ -8,10 +8,9 @@ local coreGui = game:GetService("CoreGui")
 local plugin = plugin or getfenv().PluginManager():CreatePlugin()
 local mouse = plugin:GetMouse()
 
+local upsideObject = require(upsideEnginePlugin.Classes.UpsideObject)
 local tileEditor = require(windows.TileEditor)
 local explorer = require(windows.Explorer)
-
-local upsideObject = require(packages.UpsideEngine)
 local getOffset = require(util.getOffset)
 
 local mouseButton = Enum.UserInputType.MouseButton1
@@ -57,7 +56,8 @@ local function clone(scene, env)
 	cInstance.ZIndex = tileEditor.zIndex or 1
 	cInstance.Parent = scene.Instance
 
-	env:AddOne(clon)
+	env:AddOne(clon, clon.Id)
+	clon:SetScene(scene)
 	clon.CanCollide = tileEditor.canCollide
 end
 
@@ -91,11 +91,15 @@ return function(scene)
 
 	local size, tileSize = getSizes()
 	local env = getEnv(scene)
+
+	local cropData = tileEditor:getCropData()
 	local position = getPosition(mouse.X, mouse.Y, size)
 	tileScreen.Grid.TileSize = tileSize
 
 	instance.Image = tileEditor.imageId or ""
 	instance.ImageTransparency = 0.75
+	instance.ImageRectOffset = cropData.position
+	instance.ImageRectSize = cropData.size
 
 	instance.Position = position
 	instance.Size = tileSize
@@ -108,6 +112,7 @@ return function(scene)
 	local isCtrl = uis:IsKeyDown(Enum.KeyCode.LeftControl)
 
 	if isCtrl and cTile then
+		env:RemoveOne(cTile.Id)
 		cTile:Destroy()
 	elseif not isCtrl and not cTile then
 		clone(scene, env)

@@ -84,6 +84,10 @@ function explorer:create()
 
 		menus.MoveTo:AddNewAction(math.random(), env.Name, icons[env.ClassName])
 		for _, object in pairs(env.Content) do
+			if not object.Id then
+				continue
+			end
+
 			blacklist[object.Id] = true
 		end
 	end

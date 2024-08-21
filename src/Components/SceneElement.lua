@@ -145,6 +145,10 @@ function sceneElement:init()
 		if result == "Clone" then
 			local clon = object:Clone()
 			clon:SetScene(space.CurrentScene)
+		elseif result == "Delete" and isEnvironment(object) then
+			object:Run("Destroy")
+			object:Destroy()
+			task.wait(1)
 		elseif result == "Delete" then
 			object:Destroy()
 		elseif result == "Scene" then

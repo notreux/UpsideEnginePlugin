@@ -270,7 +270,7 @@ function tileEditor:create()
 									OnActivated = cropTile,
 								}),
 								roact.createElement(studioComponents.Button, {
-									Text = "Save Tile",
+									Text = "Save tile",
 									BorderColorStyle = Enum.StudioStyleGuideColor.Border,
 									Size = UDim2.new(1, 0, 0, 20),
 									Disabled = not selectedScene,

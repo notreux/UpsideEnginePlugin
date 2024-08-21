@@ -105,7 +105,7 @@ function imageCropper:create()
 						BackgroundColor3 = Color3.fromRGB(255, 22, 22),
 						BorderColor3 = Color3.fromRGB(255, 147, 147),
 						BorderSizePixel = 2,
-						BackgroundTransparency = 0.5,
+						BackgroundTransparency = 0.8,
 						AnchorPoint = Vector2.new(0, 1),
 						Position = UDim2.fromOffset(position.X, position.Y),
 						Size = UDim2.fromOffset(size.X, -size.Y),

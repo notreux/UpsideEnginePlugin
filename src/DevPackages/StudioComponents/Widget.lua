@@ -51,6 +51,7 @@ function Widget:init()
 	self.widget = widget
 	store:setData({
 		widget = widget,
+		enabled = widget.Enabled,
 	})
 end
 

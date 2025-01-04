@@ -1,9 +1,11 @@
+local ServerScriptService = game:GetService("ServerScriptService")
 local upsideEnginePlugin = script.Parent.Parent
+local ContentManager = require(ServerScriptService.upsideEnginePlugin.DevPackages.UpsideEngine.Private.Util.Graphics.ContentManager)
 local mouseTracker = require(upsideEnginePlugin.Runtime.MouseTracker)
-local getImageData = require(upsideEnginePlugin.Util.getImageData)
 local studioComponents = require(upsideEnginePlugin.DevPackages.StudioComponents)
 local roact = require(upsideEnginePlugin.DevPackages.Roact)
 local window = require(upsideEnginePlugin.Classes.Window)
+
 
 local confirm = Instance.new("BindableEvent")
 local imageCropper = window.new("Image Cropper")
@@ -39,7 +41,9 @@ function imageCropper:getCropData()
 	--stylua: ignore start
 	local correction = Vector2.new(1, 48)
 	local absoluteSize = widget.AbsoluteSize - correction
-	local scale = getImageData(imageCropper.imageId).Size / absoluteSize
+
+	local image = ContentManager.loadImage(imageCropper.imageId)
+	local scale = image.Size / absoluteSize
 
 	local position = Vector2.new(
 		math.min(imageCropper.point1.X, imageCropper.point2.X),
@@ -48,7 +52,7 @@ function imageCropper:getCropData()
 
 	position -= correction
 	position = Vector2.new(
-		math.max(position.X, 0), 
+		math.max(position.X, 0),
 		math.max(position.Y, 0)
 	)
 

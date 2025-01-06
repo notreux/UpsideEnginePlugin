@@ -1,6 +1,5 @@
-local ServerScriptService = game:GetService("ServerScriptService")
 local upsideEnginePlugin = script.Parent.Parent
-local ContentManager = require(ServerScriptService.upsideEnginePlugin.DevPackages.UpsideEngine.Private.Util.Graphics.ContentManager)
+local ContentManager = require(upsideEnginePlugin.DevPackages.UpsideEngine.Private.Util.Graphics.ContentManager)
 local mouseTracker = require(upsideEnginePlugin.Runtime.MouseTracker)
 local studioComponents = require(upsideEnginePlugin.DevPackages.StudioComponents)
 local roact = require(upsideEnginePlugin.DevPackages.Roact)

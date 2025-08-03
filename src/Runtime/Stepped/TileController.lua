@@ -8,10 +8,11 @@ local coreGui = game:GetService("CoreGui")
 local plugin = plugin or getfenv().PluginManager():CreatePlugin()
 local mouse = plugin:GetMouse()
 
+local getSceneTileEnv = require(util.getSceneTileEnv)
 local upsideObject = require(upsideEnginePlugin.Classes.UpsideObject)
 local tileEditor = require(windows.TileEditor)
 local explorer = require(windows.Explorer)
-local getOffset = require(util.getOffset)
+local placeTile = require(util.placeTile)
 
 local mouseButton = Enum.UserInputType.MouseButton1
 local baseTile = upsideObject.new("PhysicalObject")
@@ -48,32 +49,6 @@ local function findByPos(env, position)
 	return
 end
 
-local function clone(scene, env)
-	local clon = baseTile:Clone(scene)
-	local cInstance = clon.Instance
-	cInstance.ImageTransparency = 0
-	cInstance.Position -= getOffset(scene.Instance.GameFrame.Position)
-	cInstance.ZIndex = tileEditor.zIndex or 1
-	cInstance.Parent = scene.Instance
-
-	env:AddOne(clon, clon.Id)
-	clon:SetScene(scene)
-	clon.CanCollide = tileEditor.canCollide
-end
-
-local function getEnv(scene)
-	local env = scene.Objects:FindByName("TileEnv")
-	if env and env.ClassName == "Environment" then
-		return env
-	end
-
-	env = upsideObject.new("Environment")
-	env:SetScene(scene)
-	env:SetName("TileEnv")
-
-	return env
-end
-
 return function(scene)
 	if not tileEditor.placeModeEnabled then
 		repositionate = true
@@ -90,7 +65,7 @@ return function(scene)
 	end
 
 	local size, tileSize = getSizes()
-	local env = getEnv(scene)
+	local env = getSceneTileEnv(scene)
 
 	local cropData = tileEditor:getCropData()
 	local position = getPosition(mouse.X, mouse.Y, size)
@@ -115,7 +90,15 @@ return function(scene)
 		env:RemoveOne(cTile.Id)
 		cTile:Destroy()
 	elseif not isCtrl and not cTile then
-		clone(scene, env)
+		placeTile({
+			position = instance.Position,
+			cropData = cropData,
+			tileSize = tileSize,
+			imageId = tileEditor.imageId,
+			zIndex = tileEditor.zIndex or 1,
+			canCollide = tileEditor.canCollide,
+			correctPosition = true,
+		})
 	end
 
 	explorer:update()

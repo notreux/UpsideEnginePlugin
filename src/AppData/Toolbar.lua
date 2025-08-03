@@ -19,4 +19,8 @@ return {
 		description = "Open the tile editor",
 		icon = "rbxassetid://14595718888",
 	},
+	["MCP"] = {
+		description = "Open the MCP window",
+		icon = "rbxassetid://92703957913580",
+	},
 }

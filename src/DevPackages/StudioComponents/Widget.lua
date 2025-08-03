@@ -35,7 +35,8 @@ function Widget:init()
 	local stored: DockWidgetPluginGui = store:get("widget")
 
 	if not widget and stored then
-		stored:Destroy()
+		stored.Parent = pluginGuiService
+		widget = stored
 	end
 
 	if not widget then

@@ -12,6 +12,9 @@ function tileElement:init()
 	local tileEditor = self.props.tileEditor
 
 	function self.rename(text)
+		if text == "" then
+			return
+		end
 		savedTiles[text] = data
 		savedTiles[data.name] = nil
 

@@ -1,5 +1,4 @@
 local coreGui = game:GetService("CoreGui")
-
 local uePlugin = script.Parent.Parent
 local windows = uePlugin.Windows
 local packages = uePlugin.DevPackages
@@ -8,27 +7,22 @@ local classes = uePlugin.Classes
 local components = uePlugin.Components
 local util = uePlugin.Util
 
+local copyTable = require(uePlugin.DevPackages.UpsideEngine.Private.Util.Internal.CopyTable)
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
 
 local window = require(classes.Window)
-local TileElement = require(components.TileElement)
+local TilemapElement = require(components.TilemapElement)
 
 local space = require(appData.Space)
 local pluginData = require(util.tilesData)
-local imageCropper = require(windows.ImageCropper)
+local tilePalette = require(windows.TilePalette)
 
 local savedTiles = pluginData.getTiles()
-
-local tileEditor = window.new("Tile Editor")
-tileEditor.windowSize = Vector2.new(925, 300)
-tileEditor.canCollide = false
-tileEditor.cropEnabled = false
-tileEditor.tileName = ""
-tileEditor.cropData = {
-	position = Vector2.zero,
-	size = Vector2.zero,
-}
+local tilemapEditor = window.new("Tilemap Editor") :: tilemapEditor
+tilemapEditor.windowSize = Vector2.new(925, 300)
+tilemapEditor.tilemapName = ""
+tilemapEditor.imageId = ""
 
 local tileScreen = Instance.new("ScreenGui")
 tileScreen.Parent = coreGui
@@ -46,24 +40,14 @@ grid.TileSize = UDim2.fromOffset(100, 100)
 grid.ZIndex = math.huge
 grid.Parent = tileScreen
 
-local function onTileRename(text)
-	tileEditor.tileName = text
-	tileEditor:update()
+local function onTilemapRename(text)
+	tilemapEditor.tilemapName = text
+	tilemapEditor:update()
 end
 
-local function onCheckboxChange()
-	tileEditor.canCollide = not tileEditor.canCollide
-	tileEditor:update()
-end
-
-local function onCropCheckboxChange()
-	tileEditor.cropEnabled = not tileEditor.cropEnabled
-	tileEditor:update()
-end
-
-local function onImageChanged(text)
-	tileEditor.imageId = text
-	tileEditor:update()
+local function onTilemapChanged(text)
+	tilemapEditor.imageId = text
+	tilemapEditor:update()
 end
 
 local function onSizeChanged(text)
@@ -72,107 +56,59 @@ local function onSizeChanged(text)
 		return
 	end
 
-	tileEditor.size = text
-	tileEditor:update()
+	tilePalette.tileSize = number
+	tilemapEditor.tileSize = number
+	tilemapEditor:update()
+	tilePalette:update()
 end
 
-local function onZIndexChanged(text)
+local function onTilemapScaleChanged(text)
 	local number = tonumber(text)
 	if typeof(number) ~= "number" then
 		return
 	end
 
-	tileEditor.zIndex = text
-	tileEditor:update()
+	tilemapEditor.tilemapScale = number
+	tilemapEditor:update()
 end
 
-local function switchPlaceMode()
-	tileEditor.placeModeEnabled = not tileEditor.placeModeEnabled
-	tileEditor:update()
+local function openTilePalette()
+	tilePalette:open(tilemapEditor.imageId)
 end
 
-local function switchGridMode()
-	tileEditor.gridEnabled = not tileEditor.gridEnabled
-	tileEditor:update()
-end
-
-local function cropTile()
-	local store = imageCropper.store
-
-	if not store:get("enabled") then
-		imageCropper:open(tileEditor.imageId)
-		return
-	end
-
-	store:set("enabled", false)
-	imageCropper:update()
-end
-
-local function addToTileList()
+local function saveTilemap()
 	local data = {
-		name = tileEditor.tileName,
-		imageId = tileEditor.imageId,
-		canCollide = tileEditor.canCollide,
-		cropEnabled = tileEditor.cropEnabled,
-		zIndex = tileEditor.zIndex,
-		size = tileEditor.size,
-		cropData = table.clone(tileEditor.cropData),
+		name = tilemapEditor.tilemapName,
+		imageId = tilemapEditor.imageId,
+		tileSize = tilemapEditor.tileSize,
+		tilemapScale = tilemapEditor.tilemapScale,
+		tilesData = copyTable(tilePalette.tilesData),
 	}
 
-	savedTiles[data.name] = data
-	tileEditor:update()
+	savedTiles[data.imageId] = data
+	tilemapEditor:update()
 end
 
-function tileEditor:getCropData()
-	local cropData = self.cropData
-	local canCrop = cropData.Size ~= Vector2.zero
-
-	return if canCrop and tileEditor.cropEnabled
-		then cropData
-		else {
-			position = Vector2.zero,
-			size = Vector2.zero,
-		}
+function tilemapEditor:getPxTileSize()
+	return math.clamp(tilemapEditor.tileSize or 0, 16, 1000)
 end
 
-function tileEditor:create()
+function tilemapEditor:create()
 	local selectedScene = space.CurrentScene.Id
-	local placeMode = self.placeModeEnabled and "Enabled" or "Disabled"
-
-	local cropData = self:getCropData()
-	local grid = self.gridEnabled and "Enabled" or "Disabled"
-	coreGui.TileScreen.Enabled = self.gridEnabled
 	pluginData.saveTiles(savedTiles)
 
 	local savedTilesElements = {}
 	for _, data in savedTiles do
-		savedTilesElements[data.name] = roact.createElement(TileElement, {
+		savedTilesElements[data.name] = roact.createElement(TilemapElement, {
 			data = data,
 			savedTiles = savedTiles,
-			tileEditor = tileEditor,
+			tileEditor = tilemapEditor,
 			Disabled = not selectedScene,
 		})
 	end
 
 	return {
-		toolbar = {
-			roact.createElement(studioComponents.Button, {
-				Text = "Place Tile: " .. placeMode,
-				BorderColorStyle = Enum.StudioStyleGuideColor.InputFieldBorder,
-				AnchorPoint = Vector2.new(0.5, 0),
-				Size = UDim2.fromOffset(110, 25),
-				Disabled = not selectedScene,
-				OnActivated = switchPlaceMode,
-			}),
-			roact.createElement(studioComponents.Button, {
-				Text = "Grid: " .. grid,
-				BorderColorStyle = Enum.StudioStyleGuideColor.InputFieldBorder,
-				AnchorPoint = Vector2.new(0.5, 0),
-				Size = UDim2.fromOffset(110, 25),
-				Disabled = not selectedScene,
-				OnActivated = switchGridMode,
-			}),
-		},
+		toolbar = {},
 		content = {
 			roact.createElement("Frame", {
 				BackgroundTransparency = 1,
@@ -194,8 +130,6 @@ function tileEditor:create()
 								Position = UDim2.fromOffset(10, 10),
 								Image = self.imageId,
 								ResampleMode = Enum.ResamplerMode.Pixelated,
-								ImageRectOffset = cropData.position,
-								ImageRectSize = cropData.size,
 							}),
 						}),
 						roact.createElement("Frame", {
@@ -215,66 +149,51 @@ function tileEditor:create()
 									VerticalAlignment = Enum.VerticalAlignment.Center,
 									Padding = UDim.new(0, 5),
 								}),
-
 								roact.createElement(studioComponents.TextInput, {
 									PlaceholderText = "Name",
-									Text = self.tileName,
+									Text = self.tilemapName,
 									Size = UDim2.new(1, 0, 0, 15),
 									letterLimit = 34,
 									Disabled = not selectedScene,
-									OnChanged = onTileRename,
+									OnChanged = onTilemapRename,
 								}),
 								roact.createElement(studioComponents.TextInput, {
-									PlaceholderText = "Image Id",
+									PlaceholderText = "Tilemap URL (rbxassetid://)",
 									Text = self.imageId,
 									Size = UDim2.new(1, 0, 0, 15),
 									letterLimit = 34,
 									Disabled = not selectedScene,
-									OnChanged = onImageChanged,
+									OnChanged = onTilemapChanged,
 								}),
 								roact.createElement(studioComponents.TextInput, {
-									PlaceholderText = "Size (number)",
-									Text = self.size,
+									PlaceholderText = "Tile Size (16, 32, 64, etc.)",
+									Text = self.tileSize,
 									Size = UDim2.new(1, 0, 0, 15),
 									letterLimit = 34,
 									Disabled = not selectedScene,
 									OnChanged = onSizeChanged,
 								}),
 								roact.createElement(studioComponents.TextInput, {
-									PlaceholderText = "ZIndex",
-									Text = self.zIndex,
+									PlaceholderText = "Tilemap Scale (1, 2, 3, etc.)",
+									Text = self.tilemapScale,
 									Size = UDim2.new(1, 0, 0, 15),
 									letterLimit = 34,
 									Disabled = not selectedScene,
-									OnChanged = onZIndexChanged,
+									OnChanged = onTilemapScaleChanged,
 								}),
-
-								roact.createElement(studioComponents.Checkbox, {
-									Label = "CanCollide",
-									Value = self.canCollide,
-									Disabled = not selectedScene,
-									OnActivated = onCheckboxChange,
-								}),
-								roact.createElement(studioComponents.Checkbox, {
-									Label = "Crop enabled",
-									Value = self.cropEnabled,
-									Disabled = not selectedScene,
-									OnActivated = onCropCheckboxChange,
-								}),
-
 								roact.createElement(studioComponents.Button, {
-									Text = "Crop tile",
+									Text = "Open in Tile Palette",
 									BorderColorStyle = Enum.StudioStyleGuideColor.Border,
 									Size = UDim2.new(1, 0, 0, 20),
 									Disabled = not selectedScene,
-									OnActivated = cropTile,
+									OnActivated = openTilePalette,
 								}),
 								roact.createElement(studioComponents.Button, {
-									Text = "Save tile",
+									Text = "Save tilemap",
 									BorderColorStyle = Enum.StudioStyleGuideColor.Border,
 									Size = UDim2.new(1, 0, 0, 20),
 									Disabled = not selectedScene,
-									OnActivated = addToTileList,
+									OnActivated = saveTilemap,
 								}),
 							}),
 						}),
@@ -302,11 +221,12 @@ function tileEditor:create()
 	}
 end
 
-imageCropper.onConfirm:Connect(function()
-	local cropData = imageCropper:getCropData()
-	tileEditor.cropData = cropData
-	tileEditor:update()
+type tilemapEditor = typeof(tilemapEditor)
+tilemapEditor:update()
+tilePalette.tilesDataChanged:Connect(function()
+	if savedTiles[tilemapEditor.imageId] then
+		saveTilemap()
+	end
 end)
 
-tileEditor:update()
-return tileEditor
+return tilemapEditor

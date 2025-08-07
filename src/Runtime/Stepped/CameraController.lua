@@ -1,7 +1,9 @@
 local userInputService = game:GetService("UserInputService")
-local windows = script.Parent.Parent.Parent.Windows
+local upsideEnginePlugin = script.Parent.Parent.Parent
+local windows = upsideEnginePlugin.Windows
 
-local tileEditor = require(windows.TileEditor)
+local getTileSizes = require(upsideEnginePlugin.Util.getTileSizes)
+local tilePalette = require(windows.TilePalette)
 local last = os.clock()
 
 local speed = 1000
@@ -11,18 +13,23 @@ local controls = {
 	A = Vector2.new(1, 0),
 	S = Vector2.new(0, -1),
 	D = Vector2.new(-1, 0),
+	Up = Vector2.new(0, 1),
+	Left = Vector2.new(1, 0),
+	Down = Vector2.new(0, -1),
+	Right = Vector2.new(-1, 0),
 }
 
 return function(scene, deltaTime)
 	local now = os.clock()
-	local tileEnabled = tileEditor.placeModeEnabled
+	local tileEnabled = tilePalette.placeModeEnabled
 
 	if tileEnabled and now - last < 0.1 then
 		return
 	end
 
+	local tileSize = getTileSizes()
 	local instance = scene.Instance and scene.Instance:FindFirstChild("GameFrame")
-	local size = Vector2.new(tileEditor.size, tileEditor.size)
+	local size = Vector2.new(tileSize, tileSize)
 	last = now
 
 	for key, value in pairs(controls) do

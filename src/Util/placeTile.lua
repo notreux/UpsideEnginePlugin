@@ -31,6 +31,7 @@ local function placeTile(params)
 	env:AddOne(clon, clon.Id)
 	clon:SetScene(scene)
 	clon.CanCollide = canCollide
+	clon.TrackCollisions = canCollide
 
 	return clon
 end

@@ -3,6 +3,12 @@ local uis = game:GetService("UserInputService")
 
 local space = require(script.Parent.Parent.AppData.Space)
 local modules = {}
+local movementKeys = {
+	Enum.KeyCode.W,
+	Enum.KeyCode.A,
+	Enum.KeyCode.S,
+	Enum.KeyCode.D,
+}
 
 for _, module in pairs(script:GetChildren()) do
 	table.insert(modules, require(module))
@@ -11,7 +17,15 @@ end
 local connection = runService.RenderStepped:Connect(function(deltaTime)
 	local scene = space.CurrentScene
 	local leftShift = uis:IsKeyDown(Enum.KeyCode.LeftShift)
-	if leftShift or not scene.Instance then
+
+	for _, key in movementKeys do
+		local isKeyPressed = uis:IsKeyDown(key)
+		if leftShift and isKeyPressed then
+			return
+		end
+	end
+
+	if not scene.Instance then
 		return
 	end
 

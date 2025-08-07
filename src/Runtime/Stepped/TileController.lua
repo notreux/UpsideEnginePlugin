@@ -8,11 +8,13 @@ local coreGui = game:GetService("CoreGui")
 local plugin = plugin or getfenv().PluginManager():CreatePlugin()
 local mouse = plugin:GetMouse()
 
+local getTileSizes = require(upsideEnginePlugin.Util.getTileSizes)
 local getSceneTileEnv = require(util.getSceneTileEnv)
-local upsideObject = require(upsideEnginePlugin.Classes.UpsideObject)
-local tileEditor = require(windows.TileEditor)
-local explorer = require(windows.Explorer)
 local placeTile = require(util.placeTile)
+local tilemapEditor = require(windows.TilemapEditor)
+local upsideObject = require(upsideEnginePlugin.Classes.UpsideObject)
+local tilePalette = require(windows.TilePalette)
+local explorer = require(windows.Explorer)
 
 local mouseButton = Enum.UserInputType.MouseButton1
 local baseTile = upsideObject.new("PhysicalObject")
@@ -22,13 +24,6 @@ local instance = baseTile.Instance
 local repositionate = true
 instance.Parent = tileScreen
 
-local function getSizes()
-	local size = math.clamp(tileEditor.size or 0, 25, 1000)
-	local tileSize = UDim2.fromOffset(size, size)
-
-	return size, tileSize
-end
-
 local function getPosition(xp, yp, size)
 	local x, y = math.round(xp / size), math.round(yp / size)
 	local position = Vector2.new(x, y) * size
@@ -37,41 +32,46 @@ local function getPosition(xp, yp, size)
 end
 
 local function findByPos(env, position)
-	for _, object in pairs(env.Content) do
+	local tiles = {}
+	for _, object in env.Content do
 		local instance = object.Instance
 		if instance.ClassName ~= "ImageLabel" then
 			continue
 		elseif instance.AbsolutePosition == position then
-			return object
+			table.insert(tiles, object)
 		end
 	end
 
-	return
+	return tiles
 end
 
 return function(scene)
-	if not tileEditor.placeModeEnabled then
+	if not tilePalette.placeModeEnabled then
 		repositionate = true
 		return
 	elseif repositionate then
 		local sInstance = scene.Instance.GameFrame
 		local sPosition = sInstance.Position
 
-		local size = getSizes()
+		local size = getTileSizes()
 		local position = getPosition(sPosition.X.Offset, sPosition.Y.Offset, size)
 
 		repositionate = false
 		sInstance.Position = UDim2.fromScale(0.5, 0.5) + position
 	end
 
-	local size, tileSize = getSizes()
+	local sizeInPx = tilemapEditor:getPxTileSize()
+	local size, tileSize = getTileSizes()
 	local env = getSceneTileEnv(scene)
 
-	local cropData = tileEditor:getCropData()
 	local position = getPosition(mouse.X, mouse.Y, size)
-	tileScreen.Grid.TileSize = tileSize
+	local cropData = {
+		position = tilePalette.selectedPosition,
+		size = Vector2.new(sizeInPx, sizeInPx),
+	}
 
-	instance.Image = tileEditor.imageId or ""
+	tileScreen.Grid.TileSize = tileSize
+	instance.Image = tilePalette.tilemapId or ""
 	instance.ImageTransparency = 0.75
 	instance.ImageRectOffset = cropData.position
 	instance.ImageRectSize = cropData.size
@@ -83,20 +83,31 @@ return function(scene)
 		return
 	end
 
-	local cTile = findByPos(env, instance.AbsolutePosition)
+	local foundTiles = findByPos(env, instance.AbsolutePosition)
+	local targetTile = foundTiles[1]
+	local isSameTile = false
+
+	local isShift = uis:IsKeyDown(Enum.KeyCode.LeftShift)
 	local isCtrl = uis:IsKeyDown(Enum.KeyCode.LeftControl)
 
-	if isCtrl and cTile then
-		env:RemoveOne(cTile.Id)
-		cTile:Destroy()
-	elseif not isCtrl and not cTile then
+	for _, tile in foundTiles do
+		if tile.Instance.ImageRectOffset == tilePalette.selectedPosition then
+			targetTile = tile
+			isSameTile = true
+		end
+	end
+
+	if isShift and isSameTile or isCtrl and targetTile then
+		env:RemoveOne(targetTile.Id)
+		targetTile:Destroy()
+	elseif not isShift and not isCtrl and not (targetTile and isSameTile) then
 		placeTile({
 			position = instance.Position,
 			cropData = cropData,
 			tileSize = tileSize,
-			imageId = tileEditor.imageId,
-			zIndex = tileEditor.zIndex or 1,
-			canCollide = tileEditor.canCollide,
+			imageId = tilePalette.tilemapId,
+			zIndex = tilePalette.zIndex or 1,
+			canCollide = tilePalette.canCollide,
 			correctPosition = true,
 		})
 	end

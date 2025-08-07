@@ -4,6 +4,7 @@ local copyTable = require(packages.UpsideEngine.Private.Util.Internal.CopyTable)
 local Encoder = require(packages.UpsideEngine.Private.Util.Internal.Encoder)
 
 local key = "UpsideEnginePluginTiles"
+local cache = { loaded = false, content = {} }
 local exports = {}
 
 function exports.saveTiles(data)
@@ -12,9 +13,16 @@ function exports.saveTiles(data)
 end
 
 function exports.getTiles()
+	if cache.loaded then
+		return cache.content
+	end
+
 	local encodedData = replicatedStorage:GetAttribute(key)
 	local decoded = Encoder.Decode(encodedData or "{}")
-	return decoded
+	cache.content = decoded
+	cache.loaded = true
+
+	return cache.content
 end
 
 return exports

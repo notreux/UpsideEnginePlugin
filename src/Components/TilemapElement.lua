@@ -1,45 +1,46 @@
 local uePlugin = script.Parent.Parent
 local packages = uePlugin.DevPackages
 
+local tilePalette = require(uePlugin.Windows.TilePalette)
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
 
-local tileElement = roact.PureComponent:extend("TileElement")
+local tilemapElement = roact.PureComponent:extend("TilemapElement")
 
-function tileElement:init()
+function tilemapElement:init()
 	local data = self.props.data
 	local savedTiles = self.props.savedTiles
-	local tileEditor = self.props.tileEditor
+	local tilemapEditor = self.props.tileEditor
 
 	function self.rename(text)
 		if text == "" then
 			return
 		end
-		savedTiles[text] = data
-		savedTiles[data.name] = nil
 
 		data.name = text
-		tileEditor:update()
 	end
 
 	function self.load()
-		tileEditor.tileName = data.name
-		tileEditor.imageId = data.imageId
-		tileEditor.canCollide = data.canCollide
-		tileEditor.cropEnabled = data.cropEnabled
-		tileEditor.zIndex = data.zIndex
-		tileEditor.size = data.size
-		tileEditor.cropData = data.cropData
-		tileEditor:update()
+		tilemapEditor.tilemapName = data.name
+		tilemapEditor.imageId = data.imageId
+		tilemapEditor.tileSize = data.tileSize
+		tilemapEditor.tilemapScale = data.tilemapScale
+
+		tilePalette.tileSize = data.tileSize
+		tilemapEditor:update()
+
+		if tilePalette.store:get("enabled") then
+			tilePalette:open(data.imageId)
+		end
 	end
 
 	function self.delete()
-		savedTiles[data.name] = nil
-		tileEditor:update()
+		savedTiles[data.imageId] = nil
+		tilemapEditor:update()
 	end
 end
 
-function tileElement:render()
+function tilemapElement:render()
 	local data = self.props.data
 	local disabled = self.props.Disabled
 
@@ -57,8 +58,6 @@ function tileElement:render()
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.3),
 				Size = UDim2.fromScale(0.4, 0.4),
-				ImageRectOffset = data.cropData.position,
-				ImageRectSize = data.cropData.size,
 			}),
 
 			roact.createElement(studioComponents.TextInput, {
@@ -90,4 +89,4 @@ function tileElement:render()
 	end)
 end
 
-return tileElement
+return tilemapElement

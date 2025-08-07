@@ -15,7 +15,7 @@ return {
 		description = "Open the sprite editor",
 		icon = "rbxassetid://14595718688",
 	},
-	["Tile Editor"] = {
+	["Tilemap Editor"] = {
 		description = "Open the tile editor",
 		icon = "rbxassetid://14595718888",
 	},

@@ -53,13 +53,13 @@ function BaseButton:init()
 			self:setState({ Pressed = false })
 		end
 	end
-	self.onActivated = function()
+	self.onActivated = function(rbx)
 		if not self.props.Disabled then
 			self:setState({
 				Hover = false,
 				Pressed = false,
 			})
-			self.props.OnActivated()
+			self.props.OnActivated(rbx)
 		end
 	end
 end

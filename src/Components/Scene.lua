@@ -11,7 +11,7 @@ local icons = require(appData.Icons)
 local space = require(appData.Space)
 
 local explorer = require(windows.Explorer)
-local tileEditor = require(windows.TileEditor)
+local tilemapEditor = require(windows.TilemapEditor)
 local SpriteEditor = require(windows.SpriteEditor)
 local upsideObject = require(uePlugin.Classes.UpsideObject)
 
@@ -81,7 +81,7 @@ function scene:init()
 
 		explorer:update()
 		SpriteEditor:update()
-		tileEditor:update()
+		tilemapEditor:update()
 		screen.Parent = parent
 	end
 end

@@ -94,10 +94,10 @@ function tilemapEditor:getPxTileSize()
 end
 
 function tilemapEditor:create()
+	local savedTilesElements = {}
 	local selectedScene = space.CurrentScene.Id
 	pluginData.saveTiles(savedTiles)
 
-	local savedTilesElements = {}
 	for _, data in savedTiles do
 		savedTilesElements[data.name] = roact.createElement(TilemapElement, {
 			data = data,

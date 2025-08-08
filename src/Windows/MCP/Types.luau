@@ -1,12 +1,17 @@
 export type GetTilesArgs = {}
 
 export type PlaceTilesArgs = {
-	tiles: {
-		[string]: {
-			name: string,
-			x: number,
-			y: number,
-		},
+	tilemaps: {
+		{
+			tilemapName: string,
+			tiles: {
+				{
+					tileName: string,
+					x: number,
+					y: number,
+				}
+			},
+		}
 	},
 }
 

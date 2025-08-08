@@ -53,7 +53,7 @@ return function(scene)
 		local sInstance = scene.Instance.GameFrame
 		local sPosition = sInstance.Position
 
-		local size = getTileSizes()
+		local size = getTileSizes(tilemapEditor:getPxTileSize(), tilemapEditor.tilemapScale)
 		local position = getPosition(sPosition.X.Offset, sPosition.Y.Offset, size)
 
 		repositionate = false
@@ -61,7 +61,7 @@ return function(scene)
 	end
 
 	local sizeInPx = tilemapEditor:getPxTileSize()
-	local size, tileSize = getTileSizes()
+	local size, tileSize = getTileSizes(tilemapEditor:getPxTileSize(), tilemapEditor.tilemapScale)
 	local env = getSceneTileEnv(scene)
 
 	local position = getPosition(mouse.X, mouse.Y, size)

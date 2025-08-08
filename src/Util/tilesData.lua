@@ -12,7 +12,7 @@ function exports.saveTiles(data)
 	replicatedStorage:SetAttribute(key, Encoder.Encode(copy))
 end
 
-function exports.getTiles()
+function exports.getTiles(): { [string]: tilemapData }
 	if cache.loaded then
 		return cache.content
 	end
@@ -24,5 +24,19 @@ function exports.getTiles()
 
 	return cache.content
 end
+
+export type tilemapData = {
+	name: string,
+	imageId: string,
+	tilemapScale: number,
+	tileSize: number,
+	tilesData: {
+		[string]: {
+			name: string,
+			canCollide: boolean,
+			zIndex: number,
+		},
+	},
+}
 
 return exports

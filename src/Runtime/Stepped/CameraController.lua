@@ -2,6 +2,7 @@ local userInputService = game:GetService("UserInputService")
 local upsideEnginePlugin = script.Parent.Parent.Parent
 local windows = upsideEnginePlugin.Windows
 
+local tilemapEditor = require(upsideEnginePlugin.Windows.TilemapEditor)
 local getTileSizes = require(upsideEnginePlugin.Util.getTileSizes)
 local tilePalette = require(windows.TilePalette)
 local last = os.clock()
@@ -27,7 +28,7 @@ return function(scene, deltaTime)
 		return
 	end
 
-	local tileSize = getTileSizes()
+	local tileSize = getTileSizes(tilemapEditor:getPxTileSize(), tilemapEditor.tilemapScale)
 	local instance = scene.Instance and scene.Instance:FindFirstChild("GameFrame")
 	local size = Vector2.new(tileSize, tileSize)
 	last = now

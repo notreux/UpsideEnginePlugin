@@ -1,39 +1,75 @@
 local Main = script.Parent.Parent
 local upsideEnginePlugin = Main.Parent.Parent
+local getTileSizes = require(upsideEnginePlugin.Util.getTileSizes)
 local Space = require(upsideEnginePlugin.AppData.Space)
 local placeTile = require(upsideEnginePlugin.Util.placeTile)
 local tilesData = require(upsideEnginePlugin.Util.tilesData)
 local Types = require(Main.Types)
+local tilemapsData = tilesData.getTiles()
+
+local function findTilemapByName(name: string)
+	for _, tilemap in tilemapsData do
+		if tilemap.name == name then
+			return tilemap
+		end
+	end
+
+	return nil
+end
+
+local function findTileByName(tilemapData: tilesData.tilemapData, name: string)
+	for rectOffset, tile in tilemapData.tilesData do
+		if tile.name == name then
+			local values = rectOffset:split(",")
+			local position = Vector2.new( --
+				tonumber(values[1]),
+				tonumber(values[2])
+			)
+
+			return tile, position
+		end
+	end
+
+	return nil
+end
 
 local function placeTiles(args: Types.ToolArgs): string?
-	print(args)
 	if not args["PlaceTiles"] then
 		return nil
 	elseif not Space.CurrentScene then
-		return "The user needs to open the scene to perform this operation"
+		return "Error: The user needs to open a scene to perform this operation"
 	end
 
-	local tiles = args["PlaceTiles"].tiles
+	local tilemaps = args["PlaceTiles"].tilemaps
 
-	for _, tile in tiles do
-		local data = tilesData.getTiles()
-		local tileData = data[tile.name]
-		if not tileData then
+	for _, tilemap in tilemaps do
+		local tilemapData = findTilemapByName(tilemap.tilemap_name)
+		if not tilemapData then
 			continue
 		end
 
-		local tileSize = tonumber(tileData.size)
-		local cropData = tileData.cropData
+		local _, instanceTileSize = getTileSizes(tilemapData.tileSize, tilemapData.tilemapScale)
+		for _, tile in tilemap.tiles do
+			local tileData, rectOffset = findTileByName(tilemapData, tile.tile_name)
+			if not tileData then
+				return
+			end
 
-		placeTile({
-			cropData = cropData,
-			tileSize = UDim2.fromOffset(tileSize, tileSize),
-			imageId = tileData.imageId,
-			zIndex = tileData.zIndex,
-			canCollide = tileData.canCollide,
-			correctPosition = false,
-			position = UDim2.fromOffset(tile.x, tile.y),
-		})
+			local cropData = {
+				position = rectOffset,
+				size = Vector2.new(tilemapData.tileSize, tilemapData.tileSize),
+			}
+
+			placeTile({
+				cropData = cropData,
+				tileSize = instanceTileSize,
+				imageId = tilemapData.imageId,
+				zIndex = tileData.zIndex,
+				canCollide = tileData.canCollide,
+				correctPosition = false,
+				position = UDim2.fromOffset(tile.x, tile.y),
+			})
+		end
 	end
 
 	return "Tiles placed successfully"

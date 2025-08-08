@@ -84,7 +84,7 @@ local function connectWebSocket()
 		if recording then
 			ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
 		end
-		print(args)
+
 		sendResponseOnce("No tool found to handle request")
 		log("[MCP] Successfully handled request")
 	end)

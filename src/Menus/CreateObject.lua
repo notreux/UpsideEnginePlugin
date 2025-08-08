@@ -1,6 +1,8 @@
 return {
 	actions = {
 		"Environment",
+		"ReactiveLabel",
+		"ProximityPrompt2D",
 		"StaticObject",
 		"PhysicalObject",
 		"Parallax",

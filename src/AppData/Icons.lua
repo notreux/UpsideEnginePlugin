@@ -18,4 +18,6 @@ return {
 	Parallax = "rbxassetid://18708054251",
 	Fluid = "rbxassetid://18708054509",
 	Shader = "rbxassetid://18708053646",
+	ReactiveLabel = "rbxassetid://123918389560929",
+	ProximityPrompt2D = "rbxassetid://124801002057400",
 }

@@ -114,7 +114,7 @@ function mcpWindow:create()
 		toolbar = {},
 		content = {
 			MCPStatusButton = roact.createElement(studioComponents.Button, {
-				Text = isOpen and "Disconnect" or "Connect",
+				Text = isOpen and "Disable" or "Enable",
 				TextScaled = true,
 				Size = UDim2.fromOffset(200, 50),
 				Position = UDim2.fromScale(0.5, 0.5) - UDim2.fromOffset(100, 25),

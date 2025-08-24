@@ -87,6 +87,8 @@ function collisionEditor:create()
 					}),
 					roact.createElement("ImageLabel", {
 						Image = object.Instance.Image,
+						ImageRectOffset = object.Instance.ImageRectOffset,
+						ImageRectSize = object.Instance.ImageRectSize,
 						BackgroundTransparency = 0,
 						ResampleMode = Enum.ResamplerMode.Pixelated,
 						BorderSizePixel = 2,

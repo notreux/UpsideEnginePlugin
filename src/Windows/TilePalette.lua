@@ -6,7 +6,7 @@ local space = require(upsideEnginePlugin.AppData.Space)
 local studioComponents = require(upsideEnginePlugin.DevPackages.StudioComponents)
 local roact = require(upsideEnginePlugin.DevPackages.Roact)
 local window = require(upsideEnginePlugin.Classes.Window)
-local contentManager = require(upsideEnginePlugin.DevPackages.UpsideEngine.Private.Util.Graphics.ContentManager)
+local contentManager = require(upsideEnginePlugin.DevPackages.UpsideEngine.Lib.Util.Graphics.ContentManager)
 
 local sizesCache = {}
 local savedTiles = tilesData.getTiles()

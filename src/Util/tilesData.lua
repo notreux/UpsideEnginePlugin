@@ -1,7 +1,7 @@
 local replicatedStorage = game:GetService("ReplicatedStorage")
 local packages = script.Parent.Parent.DevPackages
-local copyTable = require(packages.UpsideEngine.Private.Util.Internal.CopyTable)
-local Encoder = require(packages.UpsideEngine.Private.Util.Internal.Encoder)
+local copyTable = require(packages.UpsideEngine.Lib.Util.Internal.CopyTable)
+local Encoder = require(packages.UpsideEngine.Lib.Util.Internal.Encoder)
 
 local key = "UpsideEnginePluginTiles"
 local cache = { loaded = false, content = {} }

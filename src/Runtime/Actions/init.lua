@@ -1,25 +1,33 @@
+local RunService = game:GetService("RunService")
 local uis = game:GetService("UserInputService")
 local space = require(script.Parent.Parent.AppData.Space)
 
 local keyCode = Enum.KeyCode
+local cooldown = 0.3
+
 local keybinds = {}
+local cooldowns = {}
 
 for _, keybind in ipairs(script.Parent.Actions:GetChildren()) do
 	local data = require(keybind)
 	keybinds[data.key] = data.action
 end
 
-uis.InputBegan:Connect(function(input)
+RunService.Heartbeat:Connect(function()
 	local scene = space.CurrentScene
+	local now = os.clock()
+
 	if not scene.Instance then
 		return
 	end
 
-	for key, action in pairs(keybinds) do
+	for key, action in keybinds do
 		local shiftPressed = uis:IsKeyDown(Enum.KeyCode.LeftShift)
-		local keyPressed = input.KeyCode == keyCode[key]
+		local keyPressed = uis:IsKeyDown(keyCode[key])
+		local elapsedCooldownTime = now - (cooldowns[key] or 0)
 
-		if shiftPressed and keyPressed then
+		if shiftPressed and keyPressed and elapsedCooldownTime > cooldown then
+			cooldowns[key] = now
 			action(scene)
 		end
 	end

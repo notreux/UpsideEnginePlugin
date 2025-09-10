@@ -7,7 +7,7 @@ local classes = uePlugin.Classes
 local components = uePlugin.Components
 local util = uePlugin.Util
 
-local copyTable = require(uePlugin.DevPackages.UpsideEngine.Lib.Util.Internal.CopyTable)
+local copyTable = require(uePlugin.DevPackages.upsideengine.Lib.Util.Internal.CopyTable)
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
 

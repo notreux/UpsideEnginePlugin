@@ -1,6 +1,6 @@
 local selection = game:GetService("Selection")
 local upsideEnginePlugin = script.Parent.Parent.Parent
-local shading = require(upsideEnginePlugin.DevPackages.UpsideEngine.Systems.Shading)
+local shading = require(upsideEnginePlugin.DevPackages.upsideengine.Systems.Shading)
 local getObjectByInstance = require(upsideEnginePlugin.Util.getObjectByInstance)
 
 local function foo() end

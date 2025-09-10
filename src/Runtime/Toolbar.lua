@@ -6,7 +6,7 @@ local appData = uePlugin.AppData
 
 local roact = require(packages.Roact)
 local buttons = require(appData.Toolbar)
-local upsideEngine = require(uePlugin.DevPackages.UpsideEngine)
+local upsideEngine = require(uePlugin.DevPackages.upsideengine)
 
 local heartbeat = require(uePlugin.Runtime.Stepped)()
 local space = require(uePlugin.AppData.Space)

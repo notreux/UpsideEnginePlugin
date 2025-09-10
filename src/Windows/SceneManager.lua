@@ -5,7 +5,7 @@ local classes = script.Parent.Parent.Classes
 
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
-local upsideEngine = require(packages.UpsideEngine)
+local upsideEngine = require(packages.upsideengine)
 
 local HttpService = game:GetService("HttpService")
 local sceneManagerService = upsideEngine.GetService("SceneManager")

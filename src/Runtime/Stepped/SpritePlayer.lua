@@ -1,2 +1,2 @@
-local spritePlayer = script.Parent.Parent.Parent.DevPackages.UpsideEngine.Runtime.EveryStep.SpritePlayer
+local spritePlayer = script.Parent.Parent.Parent.DevPackages.upsideengine.Runtime.EveryStep.SpritePlayer
 return require(spritePlayer)

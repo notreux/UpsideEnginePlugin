@@ -1,5 +1,5 @@
 local upsideEnginePlugin = script.Parent.Parent
-local upsideEngine = require(upsideEnginePlugin.DevPackages.UpsideEngine)
+local upsideEngine = require(upsideEnginePlugin.DevPackages.upsideengine)
 
 local upsideObject = {}
 function upsideObject.new(name)

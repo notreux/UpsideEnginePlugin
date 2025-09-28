@@ -91,9 +91,9 @@ local function onNewScene()
 		return
 	end
 
-	replicateScenes()
 	createScene()
 	sceneManager:update()
+	replicateScenes()
 end
 
 function sceneManager:create()

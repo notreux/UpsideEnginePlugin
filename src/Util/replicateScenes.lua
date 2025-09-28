@@ -13,6 +13,7 @@ local function replicateScenes()
 			ReplicatedStorage:SetAttribute("SceneEditor", space.EditorId)
 			task.wait(0.05)
 		end
+
 		ReplicatedStorage:SetAttribute("SceneEditor", "none")
 		task.wait()
 		ReplicatedStorage:SetAttribute("SceneEditor", currentEditor)

@@ -66,15 +66,16 @@ function scene:init()
 	function self.rename(text)
 		renameNonce = renameNonce + 1
 		local myNonce = renameNonce
+		local oldName = upsideScene.Name
 
 		upsideScene:SetName(text)
 		screen.Name = text
 
 		task.delay(0.8, function()
-			if myNonce ~= renameNonce or text == "" then
+			if myNonce ~= renameNonce or text == "" or oldName == text then
 				return
 			end
-
+			print("Renaming scene to:", text)
 			replicateScenes()
 		end)
 	end

@@ -75,7 +75,6 @@ function scene:init()
 			if myNonce ~= renameNonce or text == "" or oldName == text then
 				return
 			end
-			print("Renaming scene to:", text)
 			replicateScenes()
 		end)
 	end

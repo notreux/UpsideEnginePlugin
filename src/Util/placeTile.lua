@@ -2,7 +2,6 @@ local Space = require(script.Parent.Parent.AppData.Space)
 local upsideObject = require(script.Parent.Parent.Classes.UpsideObject)
 local getOffset = require(script.Parent.getOffset)
 local getSceneTileEnv = require(script.Parent.getSceneTileEnv)
-local baseTile = upsideObject.new("PhysicalObject")
 
 local function placeTile(params)
 	local scene = Space.CurrentScene
@@ -10,11 +9,14 @@ local function placeTile(params)
 	local tileSize = params.tileSize
 	local imageId = params.imageId
 	local zIndex = params.zIndex
-	local canCollide = params.canCollide
+	local canCollide = params.canCollide or false
 	local position = params.position
 
 	local env = getSceneTileEnv(scene)
-	local clon = baseTile:Clone(scene)
+	local clon = upsideObject.new("PhysicalObject")
+	clon.CanCollide = canCollide
+	clon.TrackCollisions = canCollide
+
 	local cInstance = clon.Instance
 	cInstance.Position = if params.correctPosition
 		then position - getOffset(scene.Instance.GameFrame.Position)
@@ -30,8 +32,6 @@ local function placeTile(params)
 
 	env:AddOne(clon, clon.Id)
 	clon:SetScene(scene)
-	clon.CanCollide = canCollide
-	clon.TrackCollisions = canCollide
 
 	return clon
 end

@@ -104,9 +104,9 @@ function explorer:create()
 		})
 	end
 
-	for _, section in ipairs(sections) do
+	for _, section in sections do
 		local object = space.CurrentScene[section]
-		if not object then
+		if not (object and object.Id) then
 			continue
 		end
 

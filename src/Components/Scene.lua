@@ -1,9 +1,11 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local uePlugin = script.Parent.Parent
 
 local packages = uePlugin.DevPackages
 local appData = uePlugin.AppData
 local windows = uePlugin.Windows
 
+local replicateScenes = require(uePlugin.Util.replicateScenes)
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
 
@@ -14,6 +16,8 @@ local explorer = require(windows.Explorer)
 local tilemapEditor = require(windows.TilemapEditor)
 local SpriteEditor = require(windows.SpriteEditor)
 local upsideObject = require(uePlugin.Classes.UpsideObject)
+local upsideEngine = require(packages.upsideengine)
+local pluginSupportService = upsideEngine.GetService("PluginSupportService")
 
 local scene = roact.PureComponent:extend("Scene")
 local sceneStorage = game.ServerStorage:FindFirstChild("Scenes")
@@ -57,27 +61,62 @@ function scene:init()
 		self.props.Selected = true
 	end
 
+	local renameNonce = 0
+
 	function self.rename(text)
+		renameNonce = renameNonce + 1
+		local myNonce = renameNonce
+
 		upsideScene:SetName(text)
 		screen.Name = text
+
+		task.delay(0.8, function()
+			if myNonce ~= renameNonce or text == "" then
+				return
+			end
+
+			replicateScenes()
+		end)
 	end
 
 	function self.delete()
 		self.props.onDelete()
-		space.CurrentScene = {}
-		space.Scenes[upsideScene.Id] = nil
+		local sceneEditor = ReplicatedStorage:GetAttribute("SceneEditor")
+		if space.CurrentScene.Id == upsideScene.Id then
+			space.CurrentScene = {}
+			ReplicatedStorage:SetAttribute("SceneEditor", "none")
+		elseif sceneEditor == "none" then
+			replicateScenes()
+		end
 
+		space.Scenes[upsideScene.Id] = nil
 		explorer:update()
 		upsideScene:Destroy()
 		screen:Destroy()
 	end
 
 	function self.toggle()
-		local isOpen = self.state.action == "Open"
-		local parent = isOpen and game.StarterGui or sceneStorage
+		local isOpening = self.state.action == "Open"
+		local parent = isOpening and game.StarterGui or sceneStorage
+		local currentSceneId = space.CurrentScene.Id
+		local sceneEditor = ReplicatedStorage:GetAttribute("SceneEditor")
 
-		space.CurrentScene = isOpen and upsideScene or {}
-		self:setState({ action = isOpen and "Close" or "Open" })
+		if
+			currentSceneId ~= nil and currentSceneId ~= upsideScene.Id
+			or sceneEditor ~= "none" and sceneEditor ~= space.EditorId
+		then
+			return
+		end
+
+		space.CurrentScene = isOpening and upsideScene or {}
+		self:setState({ action = isOpening and "Close" or "Open" })
+
+		if isOpening then
+			ReplicatedStorage:SetAttribute("SceneEditor", space.EditorId)
+		else
+			pluginSupportService:SavePluginContent(space.Scenes)
+			ReplicatedStorage:SetAttribute("SceneEditor", "none")
+		end
 
 		explorer:update()
 		SpriteEditor:update()

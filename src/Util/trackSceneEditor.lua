@@ -7,13 +7,7 @@ local function trackSceneEditor()
 	local playerCount = #Players:GetChildren()
 	local noSelectedScene = space.CurrentScene.Id == nil
 
-	if
-		sceneEditor ~= "none"
-		and sceneEditor ~= space.EditorId
-		and noSelectedScene
-		and playerCount == 1
-	then
-		print("FIXING SCENE EDITOR")
+	if sceneEditor ~= "none" and sceneEditor ~= space.EditorId and noSelectedScene and playerCount == 1 then
 		ReplicatedStorage:SetAttribute("SceneEditor", "none")
 	end
 end

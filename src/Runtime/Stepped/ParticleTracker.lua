@@ -7,8 +7,11 @@ return function(scene)
 		return
 	end
 
+	-- The selected instance can belong to a scene that is not open here, or to nothing anymore
 	local particle = getObjectByInstance(selected)
-	if not particle.Subject or not particle.Subject.Instance or particle.Subject.Scene == "SceneId" then
+	if not particle or particle.ClassName ~= "Particle" then
+		return
+	elseif not particle.Subject or not particle.Subject.Instance or particle.Subject.Scene == "SceneId" then
 		return
 	end
 

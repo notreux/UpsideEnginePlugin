@@ -36,7 +36,7 @@ end
 local function placeTiles(args: Types.ToolArgs): string?
 	if not args["PlaceTiles"] then
 		return nil
-	elseif not Space.CurrentScene then
+	elseif Space.CurrentScene.Id == nil then
 		return "Error: The user needs to open a scene to perform this operation"
 	end
 

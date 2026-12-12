@@ -28,7 +28,7 @@ RunService.Heartbeat:Connect(function()
 
 		if shiftPressed and keyPressed and elapsedCooldownTime > cooldown then
 			cooldowns[key] = now
-			action(scene)
+			task.spawn(action, scene)
 		end
 	end
 end)

@@ -36,6 +36,11 @@ local function onNewObject()
 	end
 
 	local scene = space.CurrentScene
+	if not scene.Instance then
+		-- The scene was closed while the menu was open
+		return
+	end
+
 	local object = upsideObject.new(result.Text)
 
 	local instance = object.Instance
@@ -74,17 +79,21 @@ function explorer:create()
 
 	if menus.MoveTo then
 		menus.MoveTo:Clear()
-		menus.MoveTo:AddNewAction(math.random(), "Scene", icons.Scene)
+		menus.MoveTo:AddNewAction(tostring(math.random()), "Scene", icons.Scene)
 	end
 
+	local search = string.lower(self.search or "")
 	for _, env in sceneObjects do
-		if env.ClassName ~= "Environment" then
+		if typeof(env) ~= "table" or env.ClassName ~= "Environment" then
 			continue
 		end
 
-		menus.MoveTo:AddNewAction(math.random(), env.Name, icons[env.ClassName])
+		if menus.MoveTo then
+			menus.MoveTo:AddNewAction(tostring(math.random()), env.Name, icons[env.ClassName])
+		end
+
 		for _, object in pairs(env.Content) do
-			if not object.Id then
+			if typeof(object) ~= "table" or not object.Id then
 				continue
 			end
 
@@ -93,7 +102,14 @@ function explorer:create()
 	end
 
 	for _, object in sceneObjects do
-		if blacklist[object.Id] or not object.Name:match(self.search) then
+		-- What is left of a destroyed object has no id and no name
+		if typeof(object) ~= "table" or not object.Id or blacklist[object.Id] then
+			continue
+		end
+
+		-- The text is searched as it is written: with a pattern, typing "(" or "%" was an error
+		local name = string.lower(tostring(object.Name))
+		if search ~= "" and not string.find(name, search, 1, true) then
 			continue
 		end
 

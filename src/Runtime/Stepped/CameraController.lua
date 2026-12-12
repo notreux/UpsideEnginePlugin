@@ -33,6 +33,10 @@ return function(scene, deltaTime)
 	local size = Vector2.new(tileSize, tileSize)
 	last = now
 
+	if not instance then
+		return
+	end
+
 	for key, value in controls do
 		local isPressed = userInputService:IsKeyDown(keyCode[key])
 		if not isPressed then

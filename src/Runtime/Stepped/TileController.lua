@@ -34,8 +34,8 @@ end
 local function findByPos(env, position)
 	local tiles = {}
 	for _, object in env.Content do
-		local instance = object.Instance
-		if instance.ClassName ~= "ImageLabel" then
+		local instance = typeof(object) == "table" and object.Instance
+		if not instance or instance.ClassName ~= "ImageLabel" then
 			continue
 		elseif instance.AbsolutePosition == position then
 			table.insert(tiles, object)
@@ -98,7 +98,10 @@ return function(scene)
 	end
 
 	if isShift and isSameTile or isCtrl and targetTile then
-		env:RemoveOne(targetTile.Id)
+		if env:HasOne(targetTile.Id) then
+			env:RemoveOne(targetTile.Id)
+		end
+
 		targetTile:Destroy()
 	elseif not isShift and not isCtrl and not (targetTile and isSameTile) then
 		placeTile({
@@ -110,6 +113,10 @@ return function(scene)
 			canCollide = tilePalette.canCollide,
 			correctPosition = true,
 		})
+	else
+		-- Nothing was placed or removed. Drawing the explorer again on every frame that the button is
+		-- held, with every tile of the scene in it, is what made placing tiles slow
+		return
 	end
 
 	explorer:update()

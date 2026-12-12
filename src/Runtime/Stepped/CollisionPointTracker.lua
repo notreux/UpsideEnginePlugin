@@ -21,10 +21,11 @@ end
 
 return function(scene)
 	local selected = selection:Get()[1]
-	local object = getObjectByInstance(selected) or {}
+	local object = getObjectByInstance(selected)
 	local widget = collisionEditor.store:get("widget")
 
-	if not widget or not selected or not (selected:GetAttribute("ClassNameHistory") or ""):match("PhysicalObject") then
+	-- The selected instance can belong to a scene that is not open here: then there is no object for it
+	if not widget or not selected or not object or typeof(object.Hitbox) ~= "table" then
 		return
 	end
 

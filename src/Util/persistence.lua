@@ -41,7 +41,6 @@ local RELOAD_TIME = 0.3
 local STALE_TIME = 5
 local DAILY_TIME = 20 * 60 * 60
 local SETTLE_TIME = 0.25
-local HISTORY_SIZE = 8
 
 local token = space.EditorId
 local userId = tonumber(token:match("^(%d+)%-")) or 0
@@ -62,7 +61,7 @@ local state = {
 	forceReload = false,
 	reloadQueued = false,
 	storeQueued = false,
-	history = {}, -- what was stored lately, newest last
+	seen = {}, -- everything that was stored or loaded in this session, by its fingerprint
 	recoveries = {},
 	staleSince = {},
 	leftovers = {},
@@ -99,41 +98,50 @@ local function isPresent(owner)
 	return false
 end
 
-local function isShared()
-	return #Players:GetPlayers() > 1
-end
+local isShared = undoWatch.isShared
 
 -- Undo and redo of Studio roll back everything that changed in the place, and the attributes where the
 -- scenes and their lock are kept are part of it. The scenes are not something to undo that way: they are
 -- saved when they are closed and they stay saved. So what an undo brings back is put right again, and to
--- tell an undo from a save of another person two things have to be true: Studio just undid or redid
--- something, and what is stored now is something that was already stored before
+-- tell an undo from a save of another person two things have to be true: Studio undid or redid
+-- something, and what is stored now can only come from that
 local wasUndone = undoWatch.wasUndone
+
+-- What is stored since it last changed without this session doing it, and whether an undo did that
+local rollback = undoWatch.watch()
 
 local function setSynced(database)
 	state.synced = database
-	if typeof(database) ~= "string" then
-		return
-	end
+	rollback.clear()
 
-	local history = state.history
-	local index = table.find(history, database)
-	if index then
-		table.remove(history, index)
-	end
-
-	table.insert(history, database)
-	if #history > HISTORY_SIZE then
-		table.remove(history, 1)
+	-- An undo can go back to anything that was stored since Studio was opened, however long ago
+	if typeof(database) == "string" then
+		state.seen[undoWatch.fingerprint(database)] = true
 	end
 end
 
 local function isRolledBack(database)
-	if not wasUndone() or state.forceReload or typeof(state.synced) ~= "string" or database == state.synced then
+	if state.forceReload or typeof(state.synced) ~= "string" or database == state.synced then
 		return false
 	end
 
-	return database == nil or database == "" or table.find(state.history, database) ~= nil
+	if not rollback.isUndone(database) then
+		return false
+	end
+
+	-- Nothing at all, or something this session stored or loaded before. And anything else when nobody
+	-- else is here to store it: that is from before this session started, as when the plugin is updated
+	-- with Studio open
+	return typeof(database) ~= "string"
+		or database == ""
+		or state.seen[undoWatch.fingerprint(database)] ~= nil
+		or not isShared()
+end
+
+-- What an undo brought back is replaced with what this session has
+local function putBack()
+	rollback.clear()
+	ReplicatedStorage:SetAttribute(DATABASE, state.synced)
 end
 
 local function count(list)
@@ -529,7 +537,12 @@ local function scheduleReload()
 	state.reloadQueued = true
 	task.delay(RELOAD_TIME, function()
 		state.reloadQueued = false
-		if not state.started or not isStale() then
+		if not state.started then
+			return
+		elseif undoWatch.isUndoing() then
+			-- Studio is going through its history: what is stored is looked at when it is done
+			return scheduleReload()
+		elseif not isStale() then
 			return
 		elseif state.busy or state.recovering then
 			return scheduleReload()
@@ -538,7 +551,7 @@ local function scheduleReload()
 			return
 		elseif isRolledBack(getDatabase()) then
 			-- An undo of Studio, not a save: what this session has is what was saved last
-			ReplicatedStorage:SetAttribute(DATABASE, state.synced)
+			putBack()
 			return
 		end
 
@@ -920,7 +933,7 @@ local function scheduleStore()
 		state.storeQueued = false
 		if not state.started or state.recovering or space.CurrentScene.Id == nil then
 			return
-		elseif state.busy then
+		elseif state.busy or undoWatch.isUndoing() then
 			return scheduleStore()
 		elseif persistence.isMine() and getDatabase() ~= state.synced then
 			store()
@@ -929,9 +942,14 @@ local function scheduleStore()
 end
 
 local function onDatabaseChanged()
-	if not isStale() then
+	local database = getDatabase()
+	if database ~= state.synced then
+		rollback.note(database)
+	elseif not state.forceReload then
 		return
-	elseif not persistence.isMine() then
+	end
+
+	if not persistence.isMine() then
 		scheduleReload()
 	elseif space.CurrentScene.Id ~= nil then
 		scheduleStore()
@@ -964,6 +982,16 @@ function persistence.reportDamage(scene)
 
 	-- Studio tells that it undid something a moment after the instances are gone
 	task.delay(SETTLE_TIME, function()
+		-- And whoever keeps undoing is not done: the scene is put right once, when they stop
+		while state.started and undoWatch.isUndoing() do
+			task.wait(0.1)
+		end
+
+		if not state.started then
+			state.recovering = false
+			return
+		end
+
 		local openId = space.CurrentScene.Id
 		local now = os.clock()
 
@@ -983,7 +1011,7 @@ function persistence.reportDamage(scene)
 					error("the scenes could not be stored (" .. tostring(reason) .. ")", 0)
 				end
 			elseif persistence.isFree() and isRolledBack(getDatabase()) then
-				ReplicatedStorage:SetAttribute(DATABASE, state.synced)
+				putBack()
 			end
 
 			load()

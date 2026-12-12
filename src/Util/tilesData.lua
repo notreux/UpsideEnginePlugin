@@ -6,12 +6,15 @@ local undoWatch = require(script.Parent.undoWatch)
 
 local key = "UpsideEnginePluginTiles"
 local SETTLE_TIME = 0.25
-local SEEN_SIZE = 8
 
 local cache = { loaded = false, content = {}, stored = nil }
 
--- What the attribute held lately, as it was written: an undo can only bring one of these back
+-- Everything the attribute held in this session, by its fingerprint: an undo can bring any of it back,
+-- however long ago it was written
 local seen = {}
+
+-- What the attribute holds since it last changed without this session doing it, and whether an undo did
+local rollback = undoWatch.watch()
 local changed = Instance.new("BindableEvent")
 local exports = {}
 
@@ -40,15 +43,7 @@ local function remember(encodedData)
 		return
 	end
 
-	local index = table.find(seen, encodedData)
-	if index then
-		table.remove(seen, index)
-	end
-
-	table.insert(seen, encodedData)
-	if #seen > SEEN_SIZE then
-		table.remove(seen, 1)
-	end
+	seen[undoWatch.fingerprint(encodedData)] = true
 end
 
 function exports.saveTiles(data)
@@ -83,6 +78,12 @@ end
 -- The windows keep the table that getTiles gave them, so what another person stored is put into that
 -- same table. Without this, the next save of this session would erase the tilemaps the other one added
 local function onChanged()
+	if undoWatch.isUndoing() then
+		-- Studio is going through its history: the tilemaps are looked at when it is done
+		task.delay(SETTLE_TIME, onChanged)
+		return
+	end
+
 	local encodedData = replicatedStorage:GetAttribute(key)
 	if not cache.loaded or encodedData == cache.stored then
 		return
@@ -90,8 +91,14 @@ local function onChanged()
 
 	-- Undo and redo of Studio roll this attribute back like anything else in the place, down to having
 	-- no tilemaps at all. The tilemaps are not undone that way: what this session has is put back
-	local isOlder = typeof(encodedData) ~= "string" or encodedData == "" or table.find(seen, encodedData) ~= nil
-	if isOlder and undoWatch.wasUndone() then
+	-- What nobody else can have stored is from before this session, when there is nobody else
+	local isOlder = typeof(encodedData) ~= "string"
+		or encodedData == ""
+		or seen[undoWatch.fingerprint(encodedData)] ~= nil
+		or not undoWatch.isShared()
+
+	if isOlder and rollback.isUndone(encodedData) then
+		rollback.clear()
 		if cache.stored then
 			replicatedStorage:SetAttribute(key, cache.stored)
 		end
@@ -104,6 +111,7 @@ local function onChanged()
 		return
 	end
 
+	rollback.clear()
 	remember(encodedData)
 	table.clear(cache.content)
 	for index, value in decoded do
@@ -115,6 +123,11 @@ local function onChanged()
 end
 
 replicatedStorage:GetAttributeChangedSignal(key):Connect(function()
+	local encodedData = replicatedStorage:GetAttribute(key)
+	if cache.loaded and encodedData ~= cache.stored then
+		rollback.note(encodedData)
+	end
+
 	-- Studio tells that it undid something a moment after the attribute changes
 	task.delay(SETTLE_TIME, onChanged)
 end)

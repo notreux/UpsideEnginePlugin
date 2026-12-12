@@ -6,37 +6,24 @@ local appData = uePlugin.AppData
 
 local roact = require(packages.Roact)
 local buttons = require(appData.Toolbar)
-local upsideEngine = require(uePlugin.DevPackages.upsideengine)
 
 local heartbeat = require(uePlugin.Runtime.Stepped)()
-local space = require(uePlugin.AppData.Space)
+local persistence = require(uePlugin.Util.persistence)
+local tilesData = require(uePlugin.Util.tilesData)
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local coreGui = game:GetService("CoreGui")
-local trackSceneEditor = require(uePlugin.Util.trackSceneEditor)
-local SceneManager = require(uePlugin.Windows.SceneManager)
-local pluginSupportService = upsideEngine.GetService("PluginSupportService")
-
-local function autoSave(state)
-	while task.wait(30) and state.working do
-		local sceneEditor = ReplicatedStorage:GetAttribute("SceneEditor")
-		local _, hasScenes = next(space.Scenes)
-		trackSceneEditor()
-
-		if sceneEditor == "none" or sceneEditor ~= space.EditorId or not hasScenes then
-			continue
-		end
-
-		pluginSupportService:SavePluginContent(space.Scenes)
-	end
-end
 
 return function(plugin)
 	local toolbar = plugin:CreateToolbar("Upside Engine Plugin")
 	local handlers = {}
 	local mWindows = {}
+	local connections = {}
 
 	for _, window in windows:GetChildren() do
+		if not window:IsA("ModuleScript") then
+			continue
+		end
+
 		local name = window.Name
 		window = require(window)
 
@@ -44,9 +31,12 @@ return function(plugin)
 		handlers[name] = handler
 		mWindows[name] = window
 
-		window.onUpdate:Connect(function()
-			roact.update(handler, window:render())
-		end)
+		table.insert(
+			connections,
+			window.onUpdate:Connect(function()
+				roact.update(handler, window:render())
+			end)
+		)
 	end
 
 	for name, data in pairs(buttons) do
@@ -67,21 +57,52 @@ return function(plugin)
 		end)
 	end
 
-	local autoSaveState = { working = true }
-	task.spawn(autoSave, autoSaveState)
+	-- The scenes, or who is editing them, changed: every window shows something of that
+	table.insert(
+		connections,
+		persistence.changed:Connect(function()
+			for _, window in mWindows do
+				window:update()
+			end
+		end)
+	)
+
+	table.insert(
+		connections,
+		tilesData.changed:Connect(function()
+			for _, name in { "TilemapEditor", "TilePalette" } do
+				if mWindows[name] then
+					mWindows[name]:update()
+				end
+			end
+		end)
+	)
+
+	persistence.start()
 
 	plugin.Unloading:Connect(function()
-		autoSaveState.working = false
+		-- Whatever fails here, the scene that is open has to be stored and given back
+		pcall(persistence.stop)
 		heartbeat:Disconnect()
-		SceneManager.editorConnection:Disconnect()
+
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+
+		-- Stops asking the MCP server for requests
+		local mcp = mWindows.MCP
+		if mcp and mcp.client then
+			pcall(mcp.client.Close, mcp.client)
+			mcp.client = nil
+		end
 
 		local tileScreen = coreGui:FindFirstChild("TileScreen")
 		if tileScreen then
 			tileScreen:Destroy()
 		end
 
-		for _, handler in ipairs(handlers) do
-			roact.unmount(handler)
+		for _, handler in pairs(handlers) do
+			pcall(roact.unmount, handler)
 		end
 	end)
 end

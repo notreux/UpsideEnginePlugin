@@ -1,138 +1,95 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local uePlugin = script.Parent.Parent
 
 local packages = uePlugin.DevPackages
 local appData = uePlugin.AppData
-local windows = uePlugin.Windows
 
-local replicateScenes = require(uePlugin.Util.replicateScenes)
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
+local persistence = require(uePlugin.Util.persistence)
 
 local icons = require(appData.Icons)
 local space = require(appData.Space)
 
-local explorer = require(windows.Explorer)
-local tilemapEditor = require(windows.TilemapEditor)
-local SpriteEditor = require(windows.SpriteEditor)
-local upsideObject = require(uePlugin.Classes.UpsideObject)
-local upsideEngine = require(packages.upsideengine)
-local pluginSupportService = upsideEngine.GetService("PluginSupportService")
+local CONFIRM_TIME = 3
+local RENAME_TIME = 0.8
 
-local scene = roact.PureComponent:extend("Scene")
-local sceneStorage = game.ServerStorage:FindFirstChild("Scenes")
-
-if not sceneStorage then
-	sceneStorage = Instance.new("Folder")
-	sceneStorage.Name = "Scenes"
-	sceneStorage.Parent = game.ServerStorage
-end
+-- Not a PureComponent: what it shows depends on which scene is open and on who is editing, and none of
+-- that comes in its props
+local scene = roact.Component:extend("Scene")
 
 function scene:init()
-	local store = self.props.store
-	self.store = store
-
-	local data = self.props.data
-	local upsideScene
-
-	local screen = Instance.new("ScreenGui")
-	screen.IgnoreGuiInset = true
-	screen.Parent = sceneStorage
-
-	if data then
-		upsideScene = data
-	else
-		upsideScene = upsideObject.new("Scene")
-		upsideScene:SetName("unnamed-" .. upsideScene.Id:sub(1, 4))
-		upsideScene.Instance.Lighting.Visible = false
-		space.Scenes[upsideScene.Id] = upsideScene
-	end
-
-	upsideScene.Instance.Parent = screen
-	upsideScene.SoundEnvironment.Instance.Name = upsideScene.Name
-	screen.Name = upsideScene.Name
-
-	store:set("scene", upsideScene)
+	self.mounted = true
+	self.renameNonce = 0
+	self.deleteNonce = 0
 	self:setState({
-		action = "Open",
+		confirmDelete = false,
 	})
 
-	function self.select()
-		self.props.Selected = true
-	end
-
-	local renameNonce = 0
-
+	-- The scenes are loaded again when somebody else changes them, so the scene of this element is
+	-- always taken from its props and never kept
 	function self.rename(text)
-		renameNonce = renameNonce + 1
-		local myNonce = renameNonce
-		local oldName = upsideScene.Name
+		local upsideScene = self.props.scene
+		if upsideScene.Name == text or not persistence.renameScene(upsideScene, text) then
+			return
+		end
 
-		upsideScene:SetName(text)
-		screen.Name = text
+		self.renameNonce += 1
+		local nonce = self.renameNonce
 
-		task.delay(0.8, function()
-			if myNonce ~= renameNonce or text == "" or oldName == text then
+		task.delay(RENAME_TIME, function()
+			if nonce ~= self.renameNonce or text == "" then
 				return
 			end
-			replicateScenes()
+
+			persistence.commitName(upsideScene)
 		end)
 	end
 
 	function self.delete()
-		self.props.onDelete()
-		local sceneEditor = ReplicatedStorage:GetAttribute("SceneEditor")
-		if space.CurrentScene.Id == upsideScene.Id then
-			space.CurrentScene = {}
-			ReplicatedStorage:SetAttribute("SceneEditor", "none")
-		elseif sceneEditor == "none" then
-			replicateScenes()
-		end
+		self.deleteNonce += 1
+		local nonce = self.deleteNonce
 
-		space.Scenes[upsideScene.Id] = nil
-		explorer:update()
-		upsideScene:Destroy()
-		screen:Destroy()
-	end
+		if not self.state.confirmDelete then
+			-- Deleting a scene cannot be undone, so it takes a second click
+			self:setState({ confirmDelete = true })
+			task.delay(CONFIRM_TIME, function()
+				if self.mounted and nonce == self.deleteNonce then
+					self:setState({ confirmDelete = false })
+				end
+			end)
 
-	function self.toggle()
-		local isOpening = self.state.action == "Open"
-		local parent = isOpening and game.StarterGui or sceneStorage
-		local currentSceneId = space.CurrentScene.Id
-		local sceneEditor = ReplicatedStorage:GetAttribute("SceneEditor")
-
-		if
-			currentSceneId ~= nil and currentSceneId ~= upsideScene.Id
-			or sceneEditor ~= "none" and sceneEditor ~= space.EditorId
-		then
 			return
 		end
 
-		space.CurrentScene = isOpening and upsideScene or {}
-		self:setState({ action = isOpening and "Close" or "Open" })
+		self:setState({ confirmDelete = false })
+		task.spawn(persistence.deleteScene, self.props.scene)
+	end
 
-		if isOpening then
-			ReplicatedStorage:SetAttribute("SceneEditor", space.EditorId)
-		else
-			pluginSupportService:SavePluginContent(space.Scenes)
-			ReplicatedStorage:SetAttribute("SceneEditor", "none")
+	function self.toggle()
+		local upsideScene = self.props.scene
+		if space.CurrentScene.Id == upsideScene.Id then
+			task.spawn(persistence.close)
+		elseif space.CurrentScene.Id == nil then
+			task.spawn(persistence.open, upsideScene)
 		end
-
-		explorer:update()
-		SpriteEditor:update()
-		tilemapEditor:update()
-		screen.Parent = parent
 	end
 end
 
+function scene:willUnmount()
+	self.mounted = false
+end
+
 function scene:render()
-	local object = self.store:get("scene")
+	local object = self.props.scene
+	local isOpen = space.CurrentScene.Id == object.Id
+	local isOtherOpen = space.CurrentScene.Id ~= nil and not isOpen
+	local disabled = not persistence.canEdit() or persistence.isBusy()
 
 	return roact.createElement(studioComponents.Button, {
 		Text = "",
 		BorderColorStyle = Enum.StudioStyleGuideColor.InputFieldBorder,
 		Size = UDim2.fromOffset(200, 200),
-		OnActivated = self.select,
+		Selected = isOpen,
 	}, {
 		roact.createElement("UIAspectRatioConstraint", {}),
 		roact.createElement("ImageLabel", {
@@ -148,20 +105,23 @@ function scene:render()
 			PlaceholderText = "Name...",
 			Text = object.Name,
 			letterLimit = 12,
+			Disabled = disabled,
 			Position = UDim2.fromScale(0.1, 0.55),
 			Size = UDim2.fromScale(0.8, 0.15),
 			OnChanged = self.rename,
 		}),
 
 		roact.createElement(studioComponents.Button, {
-			Text = self.state.action,
+			Text = if isOpen then "Close" else "Open",
+			Disabled = disabled or isOtherOpen,
 			Position = UDim2.fromScale(0.1, 0.7),
 			Size = UDim2.fromScale(0.4, 0.2),
 			OnActivated = self.toggle,
 		}),
 
 		roact.createElement(studioComponents.Button, {
-			Text = "Delete",
+			Text = if self.state.confirmDelete then "Sure?" else "Delete",
+			Disabled = disabled,
 			Position = UDim2.fromScale(0.5, 0.7),
 			Size = UDim2.fromScale(0.4, 0.2),
 			OnActivated = self.delete,

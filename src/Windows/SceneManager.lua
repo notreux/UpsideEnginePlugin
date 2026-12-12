@@ -6,98 +6,206 @@ local util = script.Parent.Parent.Util
 
 local roact = require(packages.Roact)
 local studioComponents = require(packages.StudioComponents)
-local upsideEngine = require(packages.upsideengine)
 
-local HttpService = game:GetService("HttpService")
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local sceneManagerService = upsideEngine.GetService("SceneManager")
-local pluginSupportService = upsideEngine.GetService("PluginSupportService")
+local persistence = require(util.persistence)
+local menus = require(script.Parent.Parent.Menus)
 
-local upsideEngineDB = game:GetService("ReplicatedStorage"):GetAttribute("UpsideEngineDB")
-local starterGui = game:GetService("StarterGui")
-local soundService = game:GetService("SoundService")
-local replicateScenes = require(util.replicateScenes)
-local trackSceneEditor = require(util.trackSceneEditor)
-
-local store = require(classes.Store)
 local window = require(classes.Window)
 local sceneObject = require(components.Scene)
 
 local sceneManager = window.new("Scene Manager")
 local space = require(appData.Space)
 
-local sceneStorage = game.ServerStorage:FindFirstChild("Scenes")
-local scenes = {}
+local TOOLBAR_HEIGHT = 40
+local NOTICE_HEIGHT = 60
+local CONFIRM_TIME = 3
 
-if sceneStorage and #Players:GetPlayers() <= 1 then
-	sceneStorage:ClearAllChildren()
-end
-
-local function createScene(data)
-	local sceneStore = store.new()
-	local scene = roact.createElement(sceneObject, {
-		store = sceneStore,
-		data = data,
-		onDelete = function()
-			scenes[sceneStore.id] = nil
-			sceneManager:update()
-		end,
-	})
-
-	scenes[sceneStore.id] = scene
-end
-
-function loadScenes()
-	local sceneEditor = ReplicatedStorage:GetAttribute("SceneEditor")
-	if sceneEditor ~= "none" or not upsideEngineDB then
-		return
-	end
-
-	scenes = {}
-	for index, scene in sceneManagerService.Scenes do
-		sceneManagerService.Scenes[index] = nil
-		scene.Instance.Parent = nil
-	end
-
-	for _, scene in HttpService:JSONDecode(upsideEngineDB) do
-		local screenGui = starterGui:FindFirstChild(scene.Name)
-		local soundGroup = soundService:FindFirstChild(scene.Name)
-
-		if screenGui then
-			screenGui:Destroy()
-		end
-		if soundGroup then
-			soundGroup:Destroy()
-		end
-	end
-
-	pluginSupportService:LoadPluginContent()
-	space.Scenes = sceneManagerService.Scenes
-
-	for _, scene in space.Scenes do
-		local sceneParent = scene.Instance
-		createScene(scene)
-
-		sceneParent.Name = scene.Name
-		sceneParent.Parent = sceneStorage
-		sceneParent.Lighting.Visible = false
-	end
-end
+local unlockNonce = 0
+sceneManager.confirmUnlock = false
+sceneManager.pendingBackup = nil
 
 local function onNewScene()
-	local sceneEditor = ReplicatedStorage:GetAttribute("SceneEditor")
-	if sceneEditor ~= "none" and sceneEditor ~= space.EditorId then
+	task.spawn(persistence.createScene)
+end
+
+local function onBackups()
+	local menu = menus.Backups
+	local backups = persistence.getBackups()
+	if not menu or #backups == 0 then
 		return
 	end
 
-	createScene()
+	menu:Clear()
+	for _, backup in backups do
+		menu:AddNewAction(tostring(math.random()), backup.Label)
+	end
+
+	local result = menu:ShowAsync()
+	for _, backup in backups do
+		if result and result.Text == backup.Label then
+			sceneManager.pendingBackup = backup
+			sceneManager:update()
+		end
+	end
+end
+
+local function onRestore()
+	local backup = sceneManager.pendingBackup
+	sceneManager.pendingBackup = nil
+
+	if backup then
+		task.spawn(persistence.restoreBackup, backup.Key)
+	end
+end
+
+local function onCancelRestore()
+	sceneManager.pendingBackup = nil
 	sceneManager:update()
-	replicateScenes()
+end
+
+local function onDismiss()
+	persistence.notice = nil
+	sceneManager:update()
+end
+
+local function onUnlock()
+	unlockNonce += 1
+	local nonce = unlockNonce
+
+	if not sceneManager.confirmUnlock then
+		sceneManager.confirmUnlock = true
+		sceneManager:update()
+
+		task.delay(CONFIRM_TIME, function()
+			if nonce == unlockNonce then
+				sceneManager.confirmUnlock = false
+				sceneManager:update()
+			end
+		end)
+
+		return
+	end
+
+	sceneManager.confirmUnlock = false
+	persistence.unlock()
+end
+
+local function createNotice(text)
+	return roact.createElement("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, TOOLBAR_HEIGHT),
+		Size = UDim2.new(0.95, 0, 0, NOTICE_HEIGHT - 5),
+	}, {
+		roact.createElement(studioComponents.Label, {
+			Text = text,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextColorStyle = Enum.StudioStyleGuideColor.WarningText,
+			Size = UDim2.new(1, -30, 1, 0),
+		}),
+		roact.createElement(studioComponents.Button, {
+			Text = "x",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.fromOffset(25, 25),
+			OnActivated = onDismiss,
+		}),
+	})
+end
+
+local function createLocked(top)
+	local editor = persistence.getEditorName() or "Another user"
+	return roact.createElement("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, top),
+		Size = UDim2.new(0.95, 0, 1, -(top + 5)),
+	}, {
+		roact.createElement(studioComponents.Label, {
+			Text = editor
+				.. " is editing the scenes now. You can still edit the current scene by changing an object's attributes in Roblox Explorer.\n\nIf they are not editing anymore, unlock the scenes.",
+			Size = UDim2.new(1, 0, 1, -35),
+			TextWrapped = true,
+		}),
+		roact.createElement(studioComponents.Button, {
+			Text = if sceneManager.confirmUnlock then "Click again to unlock" else "Unlock",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 1),
+			Size = UDim2.fromOffset(160, 25),
+			OnActivated = onUnlock,
+		}),
+	})
+end
+
+local function createRestore(top, backup)
+	return roact.createElement("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, top),
+		Size = UDim2.new(0.95, 0, 1, -(top + 5)),
+	}, {
+		roact.createElement(studioComponents.Label, {
+			Text = "Restore the backup of "
+				.. backup.Label
+				.. "?\n\nIt replaces the scenes that are stored now, which become the most recent backup.",
+			Size = UDim2.new(1, 0, 1, -35),
+			TextWrapped = true,
+		}),
+		roact.createElement(studioComponents.Button, {
+			Text = "Restore",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(0.5, -5, 1, 0),
+			Size = UDim2.fromOffset(110, 25),
+			OnActivated = onRestore,
+		}),
+		roact.createElement(studioComponents.Button, {
+			Text = "Cancel",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0.5, 5, 1, 0),
+			Size = UDim2.fromOffset(110, 25),
+			OnActivated = onCancelRestore,
+		}),
+	})
 end
 
 function sceneManager:create()
-	local sceneEditor = ReplicatedStorage:GetAttribute("SceneEditor")
+	local canEdit = persistence.canEdit()
+	local isBusy = persistence.isBusy()
+	local hasOpenScene = space.CurrentScene.Id ~= nil
+	local notice = persistence.notice
+	local top = TOOLBAR_HEIGHT + (if notice then NOTICE_HEIGHT else 0)
+
+	local scenes = {}
+	for id, scene in space.Scenes do
+		if typeof(scene) == "table" and scene.Id ~= nil then
+			scenes[id] = roact.createElement(sceneObject, {
+				scene = scene,
+			})
+		end
+	end
+
+	local content
+	if self.pendingBackup then
+		content = createRestore(top, self.pendingBackup)
+	elseif canEdit or isBusy then
+		content = roact.createElement(studioComponents.ScrollFrame, {
+			Size = UDim2.new(0.95, 0, 1, -(top + 5)),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, top),
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			BorderSizePixel = 0,
+			Layout = {
+				ClassName = "UIGridLayout",
+				CellPadding = UDim2.fromOffset(5, 5),
+				CellSize = UDim2.fromOffset(110, 110),
+			},
+		}, scenes)
+	else
+		content = createLocked(top)
+	end
+
 	return {
 		toolbar = {
 			roact.createElement(studioComponents.Button, {
@@ -105,48 +213,23 @@ function sceneManager:create()
 				BorderColorStyle = Enum.StudioStyleGuideColor.InputFieldBorder,
 				AnchorPoint = Vector2.new(0.5, 0),
 				Size = UDim2.fromOffset(110, 25),
+				Disabled = not canEdit or isBusy,
 				OnActivated = onNewScene,
+			}),
+			roact.createElement(studioComponents.Button, {
+				Text = "Backups",
+				BorderColorStyle = Enum.StudioStyleGuideColor.InputFieldBorder,
+				AnchorPoint = Vector2.new(0.5, 0),
+				Size = UDim2.fromOffset(80, 25),
+				Disabled = not canEdit or isBusy or hasOpenScene or #persistence.getBackups() == 0,
+				OnActivated = onBackups,
 			}),
 		},
 		content = {
-			if sceneEditor == "none" or sceneEditor == space.EditorId
-				then roact.createElement(studioComponents.ScrollFrame, {
-					Size = UDim2.fromScale(0.95, 0.8),
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(0.5, 0, 0, 40),
-					ScrollingDirection = Enum.ScrollingDirection.Y,
-					BorderSizePixel = 0,
-					Layout = {
-						ClassName = "UIGridLayout",
-						CellPadding = UDim2.fromOffset(5, 5),
-						CellSize = UDim2.fromOffset(110, 110),
-					},
-				}, scenes)
-				else roact.createElement(studioComponents.Label, {
-					Text = "Another user is editing the scenes now. You can still edit the current scene by changing an object's attributes in Roblox Explorer.",
-					Size = UDim2.fromScale(1, 1),
-					TextWrapped = true,
-				}),
+			notice = if notice then createNotice(notice) else nil,
+			content = content,
 		},
 	}
 end
-
-if ReplicatedStorage:GetAttribute("SceneEditor") == nil then
-	ReplicatedStorage:SetAttribute("SceneEditor", "none")
-end
-
-trackSceneEditor()
-loadScenes()
-sceneManager.editorConnection = ReplicatedStorage:GetAttributeChangedSignal("SceneEditor"):Connect(function()
-	local sceneEditor = ReplicatedStorage:GetAttribute("SceneEditor")
-	local lastEditor = space.LastEditorId
-
-	if (sceneEditor == "none" or sceneEditor ~= space.EditorId) and lastEditor ~= space.EditorId then
-		loadScenes()
-	end
-
-	space.LastEditorId = sceneEditor
-	sceneManager:update()
-end)
 
 return sceneManager

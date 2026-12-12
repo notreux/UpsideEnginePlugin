@@ -2,14 +2,65 @@ local replicatedStorage = game:GetService("ReplicatedStorage")
 local packages = script.Parent.Parent.DevPackages
 local copyTable = require(packages.upsideengine.Lib.Util.Internal.CopyTable)
 local Encoder = require(packages.upsideengine.Lib.Util.Internal.Encoder)
+local undoWatch = require(script.Parent.undoWatch)
 
 local key = "UpsideEnginePluginTiles"
-local cache = { loaded = false, content = {} }
+local SETTLE_TIME = 0.25
+local SEEN_SIZE = 8
+
+local cache = { loaded = false, content = {}, stored = nil }
+
+-- What the attribute held lately, as it was written: an undo can only bring one of these back
+local seen = {}
+local changed = Instance.new("BindableEvent")
 local exports = {}
 
+-- Fires when the tilemaps were changed by another person of a shared session
+exports.changed = changed.Event
+
+local function decode(encodedData)
+	if typeof(encodedData) ~= "string" or encodedData == "" then
+		return {}
+	end
+
+	local sucess, decoded = pcall(Encoder.Decode, encodedData)
+	return if sucess and typeof(decoded) == "table" then decoded else nil
+end
+
+local function encode(data)
+	local sucess, encoded = pcall(function()
+		return Encoder.Encode(copyTable(data))
+	end)
+
+	return if sucess then encoded else nil
+end
+
+local function remember(encodedData)
+	if typeof(encodedData) ~= "string" then
+		return
+	end
+
+	local index = table.find(seen, encodedData)
+	if index then
+		table.remove(seen, index)
+	end
+
+	table.insert(seen, encodedData)
+	if #seen > SEEN_SIZE then
+		table.remove(seen, 1)
+	end
+end
+
 function exports.saveTiles(data)
-	local copy = copyTable(data)
-	replicatedStorage:SetAttribute(key, Encoder.Encode(copy))
+	-- The windows save every time they are drawn, the attribute is only written when something changed
+	local encoded = encode(data)
+	if not encoded or encoded == cache.stored then
+		return
+	end
+
+	cache.stored = encoded
+	remember(encoded)
+	replicatedStorage:SetAttribute(key, encoded)
 end
 
 function exports.getTiles(): { [string]: tilemapData }
@@ -17,13 +68,56 @@ function exports.getTiles(): { [string]: tilemapData }
 		return cache.content
 	end
 
+	-- What is remembered as stored is how this session writes that same data: two sessions can write
+	-- it in a different order, and comparing with the text of the other one would make them answer
+	-- each other forever
 	local encodedData = replicatedStorage:GetAttribute(key)
-	local decoded = Encoder.Decode(encodedData or "{}")
-	cache.content = decoded
+	cache.content = decode(encodedData) or {}
+	cache.stored = encode(cache.content)
 	cache.loaded = true
+	remember(encodedData)
 
 	return cache.content
 end
+
+-- The windows keep the table that getTiles gave them, so what another person stored is put into that
+-- same table. Without this, the next save of this session would erase the tilemaps the other one added
+local function onChanged()
+	local encodedData = replicatedStorage:GetAttribute(key)
+	if not cache.loaded or encodedData == cache.stored then
+		return
+	end
+
+	-- Undo and redo of Studio roll this attribute back like anything else in the place, down to having
+	-- no tilemaps at all. The tilemaps are not undone that way: what this session has is put back
+	local isOlder = typeof(encodedData) ~= "string" or encodedData == "" or table.find(seen, encodedData) ~= nil
+	if isOlder and undoWatch.wasUndone() then
+		if cache.stored then
+			replicatedStorage:SetAttribute(key, cache.stored)
+		end
+
+		return
+	end
+
+	local decoded = decode(encodedData)
+	if not decoded or encode(decoded) == cache.stored then
+		return
+	end
+
+	remember(encodedData)
+	table.clear(cache.content)
+	for index, value in decoded do
+		cache.content[index] = value
+	end
+
+	cache.stored = encode(cache.content)
+	changed:Fire()
+end
+
+replicatedStorage:GetAttributeChangedSignal(key):Connect(function()
+	-- Studio tells that it undid something a moment after the attribute changes
+	task.delay(SETTLE_TIME, onChanged)
+end)
 
 export type tilemapData = {
 	name: string,

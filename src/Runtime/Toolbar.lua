@@ -80,6 +80,11 @@ return function(plugin)
 
 	persistence.start()
 
+	-- The connection with the MCP server is only on if the user left it on
+	if mWindows.MCP then
+		mWindows.MCP.start(plugin)
+	end
+
 	plugin.Unloading:Connect(function()
 		-- Whatever fails here, the scene that is open has to be stored and given back
 		pcall(persistence.stop)
@@ -90,10 +95,8 @@ return function(plugin)
 		end
 
 		-- Stops asking the MCP server for requests
-		local mcp = mWindows.MCP
-		if mcp and mcp.client then
-			pcall(mcp.client.Close, mcp.client)
-			mcp.client = nil
+		if mWindows.MCP then
+			pcall(mWindows.MCP.stop)
 		end
 
 		local tileScreen = coreGui:FindFirstChild("TileScreen")

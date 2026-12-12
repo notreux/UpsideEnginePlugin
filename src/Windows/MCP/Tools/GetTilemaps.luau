@@ -1,44 +1,57 @@
-local HttpService = game:GetService("HttpService")
 local Main = script.Parent.Parent
-local upsideEnginePlugin = Main.Parent.Parent
-local getTileSizes = require(upsideEnginePlugin.Util.getTileSizes)
-local tilesData = require(upsideEnginePlugin.Util.tilesData)
+local tiles = require(Main.Lib.Tiles)
 local Types = require(Main.Types)
 
-local function getTilemaps(args: Types.ToolArgs): string?
-	if not args["GetTilemaps"] then
-		return nil
-	end
-
+local function getTilemaps()
 	local tilemaps = {}
-	for _, tilemap in tilesData.getTiles() do
-		local tiles = {}
-		for _, tile in tilemap.tilesData do
-			if not tile.name or tile.name == "" then
+	for _, tilemap in tiles.getTilemaps() do
+		local size = tiles.getSizes(tilemap)
+		local stored = if typeof(tilemap.tilesData) == "table" then tilemap.tilesData else {}
+
+		local keys = {}
+		for key in stored do
+			table.insert(keys, key)
+		end
+		table.sort(keys)
+
+		local named, unnamed = {}, 0
+		for _, key in keys do
+			local tile = stored[key]
+			if typeof(tile) ~= "table" then
+				continue
+			elseif typeof(tile.name) ~= "string" or tile.name == "" then
+				unnamed += 1
 				continue
 			end
 
-			table.insert(tiles, tile)
-		end
-
-		if #tiles == 0 then
-			continue
+			table.insert(named, {
+				tile_name = tile.name,
+				collides = tile.canCollide == true,
+				z_index = tonumber(tile.zIndex) or 1,
+			})
 		end
 
 		table.insert(tilemaps, {
-			tilemapName = tilemap.name,
-			tileSize = getTileSizes(tilemap.tileSize),
-			tiles = tiles,
+			tilemap_name = tilemap.name,
+			tile_size = size,
+			tiles = named,
+			tiles_without_name = if unnamed > 0 then unnamed else nil,
+			note = if #named == 0
+				then "No tile of this tilemap has a name. The user gives them one in the Tile Palette of the plugin"
+				else nil,
 		})
 	end
 
-	local response = HttpService:JSONEncode({
-		screenSizeX = workspace.CurrentCamera.ViewportSize.X,
-		screenSizeY = workspace.CurrentCamera.ViewportSize.Y,
+	return {
 		tilemaps = tilemaps,
-	}) :: any
-
-	return response
+		note = if #tilemaps == 0
+			then "There are no tilemaps. The user adds them in the Tilemap Editor of the plugin"
+			else nil,
+	}
 end
 
-return getTilemaps :: Types.ToolFunction
+return {
+	name = "GetTilemaps",
+	changes = false,
+	run = getTilemaps,
+} :: Types.Tool
